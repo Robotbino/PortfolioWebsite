@@ -12,9 +12,9 @@
 
     <!-- Document head — shared-link identity. The tab title, search snippet and
          social card all read from here. theme-color is a SINGLE tag written by
-         the pre-paint guard below and kept current by ThemeService: the old
-         media-scoped pair only ever followed the OS, so a visitor who chose the
-         other palette got browser chrome that fought the page. -->
+         the pre-paint guard below and kept current by ThemeService: a
+         media-scoped pair would follow the OS only, so a visitor who chose the
+         other palette would get browser chrome that fights the page. -->
     <meta name="description" content="Bino Hlongwana — Pretoria-based full-stack developer. Two years building Java EE case-management and workflow systems for a national government client, now moving into consulting." />
     <link rel="canonical" href="https://binohlongwana.netlify.app/" />
     <meta name="theme-color" content="#121212" />
@@ -39,10 +39,10 @@
     <!-- The hero headline is the LCP element, and it is set in TWO weights: the
         Black(900) surname everywhere, above a first name that is
         ExtraLight(200) on desktop but Thin(100) at <=768px (see the
-        landingpage media query). Preloading only 200/900 meant phones — the
-        device class that needs it most — preloaded a weight that paints
-        nothing above the fold while the weight that DOES paint arrived late
-        and reflowed. The media attribute on each preload mirrors that
+        landingpage media query). Preloading only 200/900 would have phones — the
+        device class that needs it most — fetch a weight that paints nothing
+        above the fold while the weight that DOES paint arrives late and
+        reflows. The media attribute on each preload mirrors that
         breakpoint, so exactly two faces are fetched either way. Keep the three
         in step: this pair, the CSS media query, and the ladder below.
         Preloading the whole ladder would just make them compete for bandwidth.
@@ -59,12 +59,11 @@
           Atkinson Hyperlegible — UTILITY: body, metadata, labels, nav, controls.
           Instrument Serif      — ACCENT: the italic editorial moment, nothing else.
 
-        All three are self-hosted @font-face declarations in styles.css now, so
-        there is nothing to link here. This used to be a preconnect pair plus a
-        render-blocking `css2?family=A&family=B` stylesheet; it came out when the
-        CSP was locked to `font-src 'self'` / `style-src 'self'`, which names no
-        external host and would have blocked the lot. Self-hosting also puts all
-        three on the same immutable cache header and off the critical path.
+        All three are self-hosted @font-face declarations in styles.css, so
+        there is nothing to link here. The CSP is locked to `font-src 'self'` /
+        `style-src 'self'`, which names no external host, so a hosted font
+        stylesheet would be blocked. Self-hosting also puts all three on the
+        same immutable cache header and off the critical path.
 
         Weight-matching note for Atkinson (400/700 only) lives with its
         @font-face block in styles.css, next to the faces it describes. -->

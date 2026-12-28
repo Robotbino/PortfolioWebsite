@@ -134,7 +134,7 @@ export const PROJECTS: readonly Project[] = [
       'matches into combo multipliers for S-to-C ranks, in a neo-brutalist design ' +
       'with keyboard, screen-reader and reduced-motion support.',
     tech: ['Angular', 'TypeScript', 'Signals', 'SCSS'],
-    href: 'https://github.com/Robotbino/CodePairs.git',
+    href: 'https://github.com/Robotbino/CodePairs',
     demoHref: 'https://codepairsgame.netlify.app/',
     // The game has a single light theme, so each screenshot serves both site
     // themes. Every screen is centred, so the default crop keeps it in view.
@@ -200,7 +200,7 @@ export const PROJECTS: readonly Project[] = [
       'Spring Boot REST API and an Angular front end. Implements JWT authentication ' +
       'and full CRUD functionality over a MySQL database for secure data handling.',
     tech: ['Spring Boot', 'Angular', 'MySQL', 'JWT'],
-    href: 'https://github.com/Robotbino/EmployeeManager-Application.git',
+    href: 'https://github.com/Robotbino/EmployeeManager-Application',
     // The app's own light/dark theme is the point here, so the card shows
     // both whatever theme the site is in, rather than matching one to it.
     // The names and job titles sit left of centre; a centred crop cuts them.
@@ -242,7 +242,7 @@ export const PROJECTS: readonly Project[] = [
       'live search with game detail pages, a personal library, and a separate admin ' +
       'portal with full CRUD backed by MySQL.',
     tech: ['React', 'TypeScript', 'Spring Boot', 'MySQL'],
-    href: 'https://github.com/Robotbino/gameStore.git',
+    href: 'https://github.com/Robotbino/gameStore',
     // The store is dark-only, so each screenshot serves both site themes.
     screenshots: [
       {
@@ -306,7 +306,7 @@ export const PROJECTS: readonly Project[] = [
       'constellation morphs between shapes as you scroll, with full light and dark ' +
       'theming throughout.',
     tech: ['Angular', 'TypeScript', 'WebGL', 'CSS3'],
-    href: 'https://github.com/Robotbino/PorfolioWebsite.git',
+    href: 'https://github.com/Robotbino/PorfolioWebsite',
     screenshots: [
       {
         dark: '/assets/portfolio_dark_mode.webp',
