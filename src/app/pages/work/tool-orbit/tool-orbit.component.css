@@ -47,17 +47,17 @@
    crop's edges into the page in both themes. Blending can't do this job — the
    section sits in its own stacking context, so a blend mode would only ever see
    a transparent backdrop, never the aurora.
-   The falloff differs per theme. On the light page a long fade from black
-   reads as a grey smudge, so it is short and eased; on the dark page the same
-   fade is invisible, so it runs wide and lets the disk's streaks trail off. */
+   The light image is ink on a transparent ground, because a black sky faded
+   onto a pale page reads as a soot smudge however the fade is shaped. Only
+   the disk's streaks reach the crop's edge, so one wide falloff serves both
+   themes and lets them trail off. */
 .orbit-pocket {
   --pocket-mask: radial-gradient(
     ellipse closest-side,
-    #000 40%,
-    rgb(0 0 0 / 0.7) 52%,
-    rgb(0 0 0 / 0.25) 66%,
-    rgb(0 0 0 / 0.06) 78%,
-    transparent 90%
+    #000 52%,
+    rgb(0 0 0 / 0.72) 66%,
+    rgb(0 0 0 / 0.3) 82%,
+    transparent
   );
   position: absolute;
   inset: 0;
@@ -66,16 +66,6 @@
   height: 48cqi;
   -webkit-mask-image: var(--pocket-mask);
   mask-image: var(--pocket-mask);
-}
-
-:host-context(.dark-mode) .orbit-pocket {
-  --pocket-mask: radial-gradient(
-    ellipse closest-side,
-    #000 52%,
-    rgb(0 0 0 / 0.72) 66%,
-    rgb(0 0 0 / 0.3) 82%,
-    transparent
-  );
 }
 
 .pocket {
