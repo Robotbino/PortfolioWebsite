@@ -10,7 +10,7 @@ import { MotionSettingsService } from '../core/motion-settings.service';
 import { NavTransitionService } from '../core/nav-transition.service';
 import { ThemeService } from '../core/theme.service';
 import { starMapPalette } from '../core/star-map-palette';
-import { OPACITY_AWAY_FROM_HOME } from '../constellation/morph-driver';
+import { MorphDriver, OPACITY_AWAY_FROM_HOME } from '../constellation/morph-driver';
 import { ScrollLoopService } from '../scroll-loop.service';
 
 /** Stands in for the OGL renderer: a headless test browser has no WebGL. */
@@ -201,6 +201,18 @@ describe('StarMapComponent', () => {
     runTicks(5);
 
     expect(renderer.draw).toHaveBeenCalledTimes(5);
+  });
+
+  it('steps the morph by the time since the last frame, so it keeps its speed at any refresh rate', () => {
+    const advance = spyOn(MorphDriver.prototype, 'advance').and.callThrough();
+    build();
+    starTick = ticks[0];
+
+    runTicks(1, 1000 / 120);
+    expect(advance.calls.mostRecent().args[3]).toBe(1000 / 120);
+
+    runTicks(1, 1000 / 30);
+    expect(advance.calls.mostRecent().args[3]).toBe(1000 / 30);
   });
 
   it('draws at half rate once everything has settled', () => {

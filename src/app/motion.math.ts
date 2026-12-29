@@ -5,6 +5,12 @@
  */
 
 /**
+ * The frame time the app's per-frame shares are stated for: each was tuned by
+ * eye on a 60Hz display, and smoothingK keeps that feel at any other rate.
+ */
+export const REFERENCE_FRAME_MS = 1000 / 60;
+
+/**
  * Frame-rate-independent exponential smoothing factor: the fraction of the
  * remaining distance to close this frame. `base` is the per-frame fraction at a
  * 60Hz reference, so the feel is identical at 60Hz and 120Hz — the total
@@ -14,7 +20,7 @@ export function smoothingK(dt: number, base: number): number {
   if (dt <= 0) {
     return base;
   }
-  return 1 - Math.pow(1 - base, dt / (1000 / 60));
+  return 1 - Math.pow(1 - base, dt / REFERENCE_FRAME_MS);
 }
 
 /**

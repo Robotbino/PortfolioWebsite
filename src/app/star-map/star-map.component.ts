@@ -280,7 +280,7 @@ export class StarMapComponent {
     const reduce = this.motion.reducedMotion();
     const count = this.loop.cycleLength || order.length;
     const target = this.loop.position();
-    const frame = this.driver.advance(target, count, reduce);
+    const frame = this.driver.advance(target, count, reduce, dt);
 
     const resting = this.drawnOnce && Math.abs(frame.frac - Math.round(frame.frac)) < NAMING_RANGE;
     this.hand.step(dt, this.scene.stars, resting, reduce);
@@ -316,8 +316,8 @@ export class StarMapComponent {
       Math.abs(pointer.y - this.drawnPointerY) < SETTLED_POINTER;
     // Settled, only the slow drift moves: half rate is indistinguishable and
     // halves the cost. The morph driver above still advances every tick, so
-    // its easing keeps its 60Hz feel. Not before the frame-time check is done,
-    // which must time the full-rate cost it is guarding.
+    // a morph is drawn from the tick it starts on. Not before the frame-time
+    // check is done, which must time the full-rate cost it is guarding.
     this.skipNext = settled && this.guardDone && !this.skipNext;
     if (!this.skipNext) {
       this.drawnPointerX = pointer.x;

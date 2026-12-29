@@ -1,3 +1,5 @@
+import { REFERENCE_FRAME_MS, smoothingK } from '../motion.math';
+
 /** Where the morph is on one frame, and how to draw it. */
 export interface MorphFrame {
   /** The loop position being drawn, 0…count: the scroll's position, eased. */
@@ -60,9 +62,12 @@ const easeInOutQuart = (t: number): number =>
 /** `x` brought into 0…count, for a loop of `count` destinations. */
 const wrap = (x: number, count: number): number => ((x % count) + count) % count;
 
-/** Share of the distance still to go that one call closes. */
+/** Share of the distance still to go that one 60Hz frame closes. */
 const STEP_SHARE = 0.12;
-/** Transit is the step size, smoothed by this share a call, times a gain, up to a ceiling. */
+/**
+ * Transit is the morph's speed, in destinations per 60Hz frame, smoothed by
+ * this share a 60Hz frame, times a gain, up to a ceiling.
+ */
 const SPEED_SMOOTHING = 0.2;
 const TRANSIT_GAIN = 6;
 const TRANSIT_MAX = 0.75;
@@ -73,15 +78,16 @@ const AT_REST = 1e-4;
  * Eases the drawn position toward the scrolled one, the short way round the
  * loop, and reports each frame as a MorphFrame.
  *
- * `advance` is called once per animation frame and each call closes a fixed
- * share of the remaining distance. There is no elapsed time in it, so the
- * morph's speed is tied to the frame rate it is called at.
+ * `advance` is called once per animation frame with the time since the last
+ * call. The shares above go through smoothingK, so the morph covers the same
+ * ground in the same time whatever the display's refresh rate.
  */
 export class MorphDriver {
   private rendered = 0;
   private smoothedVel = 0;
 
-  advance(target: number, count: number, reduceMotion: boolean): MorphFrame {
+  /** `dt` is the time since the last call, in milliseconds. */
+  advance(target: number, count: number, reduceMotion: boolean, dt: number): MorphFrame {
     if (reduceMotion) {
       // No easing and no in-between: straight to the nearest whole figure.
       this.rendered = wrap(target, count);
@@ -100,10 +106,14 @@ export class MorphDriver {
     // The short way round: from just before the seam to just after it is a
     // small step forward, not a whole loop back.
     delta -= count * Math.round(delta / count);
-    const step = delta * STEP_SHARE;
+    const step = delta * smoothingK(dt, STEP_SHARE);
     this.rendered = wrap(this.rendered + step, count);
 
-    this.smoothedVel += (Math.abs(step) - this.smoothedVel) * SPEED_SMOOTHING;
+    // A call with no time since the last (the first, and the first after the
+    // tab was hidden) counts as one 60Hz frame, as it does in smoothingK.
+    const frames = dt > 0 ? dt / REFERENCE_FRAME_MS : 1;
+    const speed = Math.abs(step) / frames;
+    this.smoothedVel += (speed - this.smoothedVel) * smoothingK(dt, SPEED_SMOOTHING);
     const transit = Math.min(TRANSIT_MAX, this.smoothedVel * TRANSIT_GAIN);
 
     const fromIndex = Math.floor(this.rendered);

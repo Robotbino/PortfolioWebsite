@@ -72,15 +72,15 @@ export class ConstellationComponent implements AfterViewInit, OnDestroy {
 
     if (this.resume) {
       // The driver's reduced-motion path snaps straight to the target.
-      this.driver.advance(this.loop.position(), this.loop.cycleLength || order.length, true);
+      this.driver.advance(this.loop.position(), this.loop.cycleLength || order.length, true, 0);
     }
-    this.renderAt(performance.now());
-    this.releaseTick = this.pulse.onTick((now) => this.renderAt(now));
+    this.renderAt(performance.now(), 0);
+    this.releaseTick = this.pulse.onTick((now, dt) => this.renderAt(now, dt));
     // The far plane of the hero's parallax (see HeroParallaxService).
     this.releaseParallax = this.parallax.attach(this.host.nativeElement);
   }
 
-  private renderAt(now: number): void {
+  private renderAt(now: number, dt: number): void {
     const groups = this.groups;
     if (groups.length !== this.starIndices.length) {
       return;
@@ -88,7 +88,7 @@ export class ConstellationComponent implements AfterViewInit, OnDestroy {
 
     const count = this.loop.cycleLength || order.length;
     const target = this.loop.position();
-    const frame = this.driver.advance(target, count, this.reduceMotion);
+    const frame = this.driver.advance(target, count, this.reduceMotion, dt);
 
     // Under reduced motion there is no drift and no eased transit: the driver
     // snaps to the nearest whole figure, so the output is a function of

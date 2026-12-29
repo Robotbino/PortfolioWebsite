@@ -10,6 +10,9 @@ import { ScrollLoopService } from '../scroll-loop.service';
 
 type Tick = (now: number, dt: number) => void;
 
+/** One frame on a 60Hz display, in milliseconds. */
+const FRAME = 1000 / 60;
+
 /**
  * The SVG drawing is what a visitor gets when WebGL is unavailable, and it is
  * written attribute by attribute on the shared tick. These specs drive that
@@ -159,9 +162,9 @@ describe('ConstellationComponent', () => {
   it('draws the stars a little smaller, and cross-fades the lines, while a morph is moving', () => {
     const host = hostOf(build());
 
-    // One frame toward the next figure: 6% of the way, at a transit of 0.072.
+    // One 60Hz frame toward the next figure: 6% of the way, at a transit of 0.072.
     position = 0.5;
-    tick!(0, 16);
+    tick!(0, FRAME);
 
     starsOf(host).forEach((star) => {
       expect(star.getAttribute('transform')).toMatch(/ scale\(0\.987\)$/);
@@ -169,6 +172,30 @@ describe('ConstellationComponent', () => {
     // Both layers dim by half the transit; the outgoing one has 94% of what is left.
     expect(Number(linesOf(host, 0)[0].style.opacity)).toBeCloseTo(0.906, 3);
     expect(Number(linesOf(host, 1)[0].style.opacity)).toBeCloseTo(0.058, 3);
+  });
+
+  describe('a tenth of a second after the scroll moves on a destination', () => {
+    const cadences: [hz: number, frames: number][] = [
+      [30, 3],
+      [60, 6],
+      [120, 12],
+    ];
+
+    for (const [hz, frames] of cadences) {
+      it(`is as far into the morph at ${hz}Hz as at any other rate`, () => {
+        const host = hostOf(build());
+        const dt = 1000 / hz;
+
+        position = 1;
+        for (let i = 1; i <= frames; i++) {
+          tick!(i * dt, dt);
+        }
+
+        // 1 − 0.88⁶ of the way, 53.6%, which the easing curve draws as 62.8%
+        // of the way from Home's full strength to 0.55.
+        expect(strengthOf(host)).toBe('0.717');
+      });
+    }
   });
 
   it('starts on the reader’s figure when it takes over from the WebGL map', () => {

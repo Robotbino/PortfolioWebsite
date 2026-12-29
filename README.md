@@ -241,6 +241,9 @@ The handful of patterns the code repeats. Knowing them is most of what it takes 
 - **Per-frame work goes through the pulse.** Anything that runs every frame subscribes with
   `FramePulseService.onTick`. A one-off wait for the next frame may call `requestAnimationFrame`
   directly.
+- **Motion follows the clock, not the frame count.** The tick hands over the time since the last
+  one. Anything that eases toward a value takes its share through `smoothingK(dt, …)` in
+  `motion.math.ts`, so it moves at the same speed on a 60Hz display and a 120Hz one.
 - **Whatever you acquire hands back its own release.** `onTick`, `InViewportService.observe`,
   `ScrollLockService.acquire`, `PageInertService.isolate` and `NavTransitionService.onNavigate` all
   return a function that lets go. Keep it and call it in `ngOnDestroy`.
