@@ -34,10 +34,10 @@ outside Angular's zone. Everything below follows from that one decision.
 
 The best way to understand how everything works together is the **[interactive engineering onboarding guide](docs/onboarding.html)** — a self-contained HTML doc (no build step, no dependencies; just open `docs/onboarding.html` in any browser). It walks through:
 
-- **Quick Start** — prerequisites, install & run, script reference, deployment
-- **Architecture** — the star-map wayfinding concept, an interactive system diagram, the scroll loop that acts as the site's spine, signals and the 60fps hot path, and the theming model
-- **Component Map** — a directory tour, why there is no router, every component, core service, and data file
-- **Modification Guide** — step-by-step recipes for adding a project, updating certifications, tweaking the constellation, tuning the aurora, and adding a whole new destination
+- **Start here** — what the site is, what you need, how to run and test it, what CI checks, how it ships, and a reading order for your first hour
+- **How it works** — the page in layers, a system map you can click through, the scroll loop with a live demo, the one animation loop, the star map, themes, and how each piece answers reduced motion and touch
+- **The code** — a folder map, a "where to change what" table, why there is no router, every component and shared service, where the content lives, and how the tests are built
+- **Make changes** — step-by-step recipes for adding a project, updating certifications, changing a constellation, tuning the aurora, and adding a whole new destination, plus the things that look safe to tidy and are not
 
 Supporting references:
 
