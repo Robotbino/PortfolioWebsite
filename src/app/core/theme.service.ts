@@ -13,9 +13,9 @@ const STORAGE_KEY = 'theme';
 const THEME_COLOR = { dark: '#121212', light: '#ffffff' } as const;
 
 /**
- * Owns the site's dark/light theme: the source of truth that was previously
- * trapped inside LandingpageComponent. Lives at the app shell so the persistent
- * background (aurora/constellation) and the nav can all react to one signal.
+ * Owns the site's dark/light theme as one signal. A root service rather than
+ * component state, so the persistent background (aurora, star map) and the nav
+ * all react to the same value.
  */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
@@ -26,8 +26,8 @@ export class ThemeService {
 
   /**
    * Aurora backdrop tuning for the current theme. Memoized so the aurora's
-   * @Inputs change only on a theme flip, not every change-detection cycle —
-   * this is what lets the raw hex + GLSL tuning leave the shell template.
+   * @Inputs change only on a theme flip, not every change-detection cycle; the
+   * shell template binds these values and holds no hex or shader tuning itself.
    */
   readonly auroraPalette = computed(() => auroraPaletteFor(this.isDark()));
 

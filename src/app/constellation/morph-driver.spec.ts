@@ -111,6 +111,29 @@ describe('MorphDriver', () => {
       expect(frame.eased).toBeLessThanOrEqual(1);
     });
 
+    it('eases on a quartic in-out curve: slow away, fast through the middle, slow home', () => {
+      const easedAt = (frac: number): number => {
+        const placed = new MorphDriver();
+        // The reduced-motion path puts the driver exactly where asked; a normal
+        // step with nothing left to close then reads the curve at that point.
+        placed.advance(1 + frac, 4, true);
+        return placed.advance(1 + frac, 4, false).eased;
+      };
+
+      expect(easedAt(0.25)).toBeCloseTo(0.03125, 10);
+      expect(easedAt(0.5)).toBeCloseTo(0.5, 10);
+      expect(easedAt(0.75)).toBeCloseTo(0.96875, 10);
+    });
+
+    it('closes 12% of the remaining distance a frame and reports that speed as transit', () => {
+      const frame = driver.advance(0.5, 4, false);
+
+      expect(frame.rendered).toBeCloseTo(0.06, 10);
+      expect(frame.frac).toBeCloseTo(0.06, 10);
+      // A fifth of the step feeds the smoothed speed, and transit is six times that.
+      expect(frame.transit).toBeCloseTo(0.072, 10);
+    });
+
     it('returns eased = 0 when frac is negligible', () => {
       for (let i = 0; i < 400; i++) {
         driver.advance(2, 4, false);

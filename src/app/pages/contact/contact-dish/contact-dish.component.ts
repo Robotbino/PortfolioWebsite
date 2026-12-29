@@ -23,7 +23,7 @@ export const SURVEY_START_MS = 1600;
 /** How long each survey stop holds. */
 export const SURVEY_STOP_MS = 2400;
 /** How long it rests between surveys. */
-export const SURVEY_REST_MS = 4000;
+const SURVEY_REST_MS = 4000;
 /** The longest step a spring takes in one frame, as Hairline's loop clamps it. */
 const MAX_STEP_S = 0.05;
 

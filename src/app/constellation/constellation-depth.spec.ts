@@ -1,5 +1,5 @@
 import { MAX_DEPTH, SPECTRAL_TEMPERATURE, depthUnits } from './constellation-depth';
-import { byRoute, figure, order } from './constellation.figures';
+import { byDestination, figure, order } from './constellation.figures';
 import { Constellation } from './constellation.model';
 
 describe('depthUnits', () => {
@@ -50,20 +50,20 @@ describe('constellation figures', () => {
   });
 
   it('reads the Big Dipper as shallow and Cygnus as deep', () => {
-    expect(spread(byRoute.home)).toBeLessThan(50);
-    expect(spread(byRoute.contact)).toBeGreaterThan(150);
-    expect(spread(byRoute.home)).toBeLessThan(spread(byRoute.contact));
+    expect(spread(byDestination.home)).toBeLessThan(50);
+    expect(spread(byDestination.contact)).toBeGreaterThan(150);
+    expect(spread(byDestination.home)).toBeLessThan(spread(byDestination.contact));
   });
 
   it('places Deneb, the most distant star, at the back of Cygnus', () => {
-    const deneb = byRoute.contact.stars[0];
+    const deneb = byDestination.contact.stars[0];
     expect(deneb.depth).toBe(-MAX_DEPTH);
-    expect(byRoute.contact.stars.every((s) => s.depth >= deneb.depth)).toBeTrue();
+    expect(byDestination.contact.stars.every((s) => s.depth >= deneb.depth)).toBeTrue();
   });
 
   it('tints by class: Betelgeuse is cool and Rigel is hot', () => {
-    expect(byRoute.work.stars[0].temperature).toBe(SPECTRAL_TEMPERATURE.M);
-    expect(byRoute.work.stars[7].temperature).toBe(SPECTRAL_TEMPERATURE.B);
+    expect(byDestination.work.stars[0].temperature).toBe(SPECTRAL_TEMPERATURE.M);
+    expect(byDestination.work.stars[7].temperature).toBe(SPECTRAL_TEMPERATURE.B);
   });
 
   it('refuses star facts that do not match the star count', () => {

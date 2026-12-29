@@ -1,5 +1,5 @@
 /* The box itself (.project-image on the host: size, clipping, and the fade
-   toward the text column) belongs to the Work page's stylesheet. This sheet
+   toward the text column) belongs to work.component.css. This sheet
    styles what sits inside it. */
 :host {
   display: block;

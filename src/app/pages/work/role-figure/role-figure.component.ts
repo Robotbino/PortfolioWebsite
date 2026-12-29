@@ -42,10 +42,13 @@ export const ROLE_FIGURE_NOW = new InjectionToken<() => Date>('ROLE_FIGURE_NOW',
 // land, oldest first.
 const ENGRAVE_START_MS = 450;
 const ENGRAVE_SPAN_MS = 600;
-export const NOW_MS = ENGRAVE_START_MS + ENGRAVE_SPAN_MS + 120;
+const NOW_MS = ENGRAVE_START_MS + ENGRAVE_SPAN_MS + 120;
 const PLATES_MS = NOW_MS + 250;
 const PLATE_STEP_MS = 90;
-/** When the last plate has landed: 700ms is the drop's own transition. */
+/**
+ * When the last plate has landed: 700ms is the drop's own transition, `.seat`'s
+ * transform in role-figure.component.css.
+ */
 export const ENTRANCE_MS = PLATES_MS + 2 * PLATE_STEP_MS + 700;
 
 // The lap: Hairline's tour, played by the figure itself. It lifts each plate

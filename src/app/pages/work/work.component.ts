@@ -53,8 +53,8 @@ interface ShowcaseCard {
   selector: 'app-work',
   templateUrl: './work.component.html',
   // Two stylesheets, one component: the pinned horizontal gallery is a
-  // self-contained enhancement over the vertical card stack, and keeping it
-  // separate also puts each file back inside the anyComponentStyle budget.
+  // self-contained enhancement over the vertical card stack, and apart each
+  // file stays inside the anyComponentStyle budget in angular.json.
   // Encapsulation is per-component, not per-file, so :host(.showcase-on) in the
   // second sheet still resolves against this host.
   styleUrls: ['./work.component.css', './work.showcase.component.css'],
@@ -93,23 +93,20 @@ export class WorkComponent implements AfterViewInit, OnDestroy {
   /** The line that reads as lit: a hover's, or else the lap's. */
   readonly lit = computed(() => this.picked() ?? this.touring());
 
-  // Only enabled on wide screens with motion allowed. Below that (or no-JS) the
-  // host stays without `.showcase-on` and the cards render as a vertical stack —
-  // fail-open, the same philosophy as the app shell's `reveal-ready`.
   // Vertical scroll budget = horizontal travel × this. >1 makes the cards drift
   // slightly slower than the scroll (calm, ~1:1 feel) and leaves room for the
   // eased transform to settle the first/last card cleanly at the pin's ends.
   private static readonly SCROLL_FACTOR = 1.2;
 
+  // The showcase arms only on a wide screen with motion allowed. Anywhere else
+  // (and before any script runs) the host has no `.showcase-on` and the cards
+  // render as a vertical stack — fail-open, the same philosophy as the app
+  // shell's `reveal-ready`. The stylesheets key on that class, not on a media
+  // query, so the breakpoint is stated only here.
   private readonly mqWide = window.matchMedia('(min-width: 900px)');
-  // Live, not snapshotted at init: applyMode() re-runs on resize and on a
-  // preference flip, so the showcase now arms and disarms with the setting.
-  private get reduce(): boolean {
-    return this.motion.reducedMotion();
-  }
-  private active = false;
+  private armed = false;
 
-  private unsub: (() => void) | null = null;
+  private tickRelease: (() => void) | null = null;
   private teleportRelease: (() => void) | null = null;
   private rendered = 0;
   private stickRange = 0;
@@ -207,8 +204,8 @@ export class WorkComponent implements AfterViewInit, OnDestroy {
 
   /**
    * Registered by hand outside the zone, matching AppComponent's scroll/resize
-   * pair. As a @HostListener every resize event ticked the zone and ran a full
-   * change-detection pass over the tree before doing the work below — which is
+   * pair. A @HostListener would tick the zone on every resize event and run a
+   * full change-detection pass over the tree before the work below — which is
    * pure DOM measurement and style writes and needs no re-check at all.
    */
   private listenForResize(): void {
@@ -252,43 +249,57 @@ export class WorkComponent implements AfterViewInit, OnDestroy {
     };
   }
 
-  /** Idempotent: arm or disarm the horizontal showcase for the current viewport. */
+  /**
+   * Idempotent: arm or disarm the horizontal showcase for the current viewport.
+   * Runs on every resize and on a reduced-motion flip, so the showcase follows
+   * both settings while the page is open.
+   */
   private applyMode(): void {
-    const enable = !this.reduce && this.mqWide.matches;
-    if (enable === this.active) {
-      if (enable) {
-        this.measure();
-      }
-      return;
-    }
-    this.active = enable;
-    const host = this.host.nativeElement;
-    if (enable) {
-      host.classList.add('showcase-on');
+    const wanted = !this.motion.reducedMotion() && this.mqWide.matches;
+    if (wanted && !this.armed) {
+      this.arm();
+    } else if (!wanted && this.armed) {
+      this.disarm();
+    } else if (this.armed) {
+      // Still armed: the resize may have moved the geometry the loop caches.
       this.measure();
-      this.listenOnTrack();
-      this.unsub = this.pulse.onTick(this.tick);
-    } else {
-      host.classList.remove('showcase-on');
-      this.unsub?.();
-      this.unsub = null;
-      this.trackListenersRelease?.();
-      this.trackListenersRelease = null;
-      this.rendered = 0;
-      this.activeIndex = -1;
-      this.hoveredCard = null;
-      this.focusedCard = null;
-      if (this.trackRef) {
-        this.trackRef.nativeElement.style.transform = '';
-      }
-      for (const card of this.cards) {
-        CARD_PROPERTIES.forEach((name) => card.el.style.removeProperty(name));
-      }
-      this.cards = [];
-      this.stageRef?.nativeElement.style.removeProperty('--showcase-progress');
-      if (this.viewportRef) {
-        this.viewportRef.nativeElement.style.height = '';
-      }
+    }
+  }
+
+  private arm(): void {
+    this.armed = true;
+    this.host.nativeElement.classList.add('showcase-on');
+    this.measure();
+    this.listenOnTrack();
+    this.tickRelease = this.pulse.onTick(this.tick);
+  }
+
+  /**
+   * Back to the vertical stack. Everything arm() and the loop wrote is taken
+   * off again, because the stack's stylesheet reads none of it and a leftover
+   * transform or height would bend the plain layout.
+   */
+  private disarm(): void {
+    this.armed = false;
+    this.host.nativeElement.classList.remove('showcase-on');
+    this.tickRelease?.();
+    this.tickRelease = null;
+    this.trackListenersRelease?.();
+    this.trackListenersRelease = null;
+    this.rendered = 0;
+    this.activeIndex = -1;
+    this.hoveredCard = null;
+    this.focusedCard = null;
+    if (this.trackRef) {
+      this.trackRef.nativeElement.style.transform = '';
+    }
+    for (const card of this.cards) {
+      CARD_PROPERTIES.forEach((name) => card.el.style.removeProperty(name));
+    }
+    this.cards = [];
+    this.stageRef?.nativeElement.style.removeProperty('--showcase-progress');
+    if (this.viewportRef) {
+      this.viewportRef.nativeElement.style.height = '';
     }
   }
 
@@ -351,7 +362,12 @@ export class WorkComponent implements AfterViewInit, OnDestroy {
     if (!viewport || !this.stageRef || !this.trackRef || this.stickRange <= 0 || this.maxX <= 0) {
       return null;
     }
-    return Math.min(1, Math.max(0, -viewport.getBoundingClientRect().top / this.stickRange));
+    return this.progressAt(viewport.getBoundingClientRect().top);
+  }
+
+  /** Pin progress (0→1) with the top of the pinned region `top` px below the viewport's. */
+  private progressAt(top: number): number {
+    return Math.min(1, Math.max(0, -top / this.stickRange));
   }
 
   private paint(p: number): void {
@@ -436,7 +452,7 @@ export class WorkComponent implements AfterViewInit, OnDestroy {
    * fixed-point write — no catch-up slide, correct readout on the first frame.
    */
   private snapToTarget(): void {
-    if (!this.active) {
+    if (!this.armed) {
       return;
     }
     const p = this.progress();
@@ -448,7 +464,7 @@ export class WorkComponent implements AfterViewInit, OnDestroy {
   }
 
   private onFocusIn = (event: FocusEvent): void => {
-    if (!this.active || this.stickRange <= 0) {
+    if (!this.armed || this.stickRange <= 0) {
       return;
     }
     const target = event.target as HTMLElement | null;
@@ -502,7 +518,7 @@ export class WorkComponent implements AfterViewInit, OnDestroy {
   /**
    * Scroll the window so card `index` sits centred in the pin. The vertical
    * scroll position that yields horizontal progress `targetP` is derived by
-   * inverting the tick's p = −viewportTop / stickRange.
+   * inverting progressAt().
    */
   private scrollCardIntoFrame(index: number): void {
     const viewport = this.viewportRef?.nativeElement;
@@ -512,7 +528,7 @@ export class WorkComponent implements AfterViewInit, OnDestroy {
     }
     const targetP = index / (n - 1);
     const rectTop = viewport.getBoundingClientRect().top;
-    const currentP = Math.min(1, Math.max(0, -rectTop / this.stickRange));
+    const currentP = this.progressAt(rectTop);
     // Already framed — skip so tabbing between links doesn't re-scroll.
     if (Math.abs(targetP - currentP) < 0.02) {
       return;
@@ -522,7 +538,7 @@ export class WorkComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.unsub?.();
+    this.tickRelease?.();
     this.teleportRelease?.();
     this.resizeRelease?.();
     this.trackListenersRelease?.();

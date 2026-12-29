@@ -157,10 +157,10 @@
   font-size: var(--font-size-md);
   line-height: var(--line-height-relaxed);
   color: var(--color-text-secondary);
-  /* Nudge rides a transform, not padding-left: animating padding reflows the item
-     and re-wraps its text every frame. Same restraint as .index-term below. The
-     bullet is an absolutely-positioned child, so it travels with this transform
-     and counter-translates in its own rule to hold position. */
+  /* The hover nudge rides a transform: animating padding-left would reflow the
+     item and re-wrap its text every frame. Same restraint as .index-term below.
+     The bullet is an absolutely-positioned child, so it travels with this
+     transform and counter-translates in its own rule to hold position. */
   transition: transform var(--transition-base), color var(--transition-base);
 }
 
@@ -195,7 +195,7 @@
 
 /* Hover nudges the text and lights the bullet like a star coming into focus.
    The 4px shift is the li's transform; the bullet cancels it so only the copy
-   moves, exactly as the padding version looked. */
+   moves. */
 @media (hover: hover) and (pointer: fine) {
   .role-points li:hover {
     transform: translateX(4px);
@@ -310,20 +310,20 @@
      Development & Web Applications" it pinches word-spacing instead. */
   letter-spacing: var(--tracking-normal);
   color: var(--color-text-primary);
-  /* Was inherited from the global h1–h6 rule until these rows stopped being
-     headings (they are ledger entries, not document sections — see the template).
-     Declared here so the demotion changed nothing visually. */
+  /* A span, not a heading (these rows are ledger entries — see the template),
+     so the global h1–h6 rule's balance does not reach it. Declared here
+     instead. */
   text-wrap: balance;
   /* Hover nudge rides a transform (see the hover block below) so the grid
-     never reflows — same restraint as the role-points padding nudge. */
+     never reflows — same restraint as the .role-points nudge above. */
   transition: transform var(--transition-base);
 }
 
 .index-desc {
   grid-column: 2;
-  /* Bumped from --font-size-sm: this is copy meant to be read (the
-     comma-separated tech list), not a caption, and it was pairing the
-     smallest size with the weakest text-tertiary colour. */
+  /* Base size, not a caption size: this is copy meant to be read (the
+     comma-separated tech list), and --color-text-tertiary already sets it
+     quieter than its term. */
   font-size: var(--font-size-base);
   line-height: var(--line-height-normal);
   color: var(--color-text-tertiary);
@@ -394,8 +394,9 @@
   transform: scaleX(0);
 }
 
-/* 150ms base clears the block's own fade-in delay; 70ms per row is quick
-   enough that six rows settle inside ~1.1s — cascade, not slideshow. */
+/* --stagger-start (150ms) clears the block's own fade-in delay; --stagger-step
+   (70ms) per row is quick enough that six rows settle inside ~1.1s — cascade,
+   not slideshow. */
 .index-block.scroll-reveal.revealed .index-row {
   opacity: 1;
   transform: none;
@@ -566,7 +567,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-sm);
-  min-height: 2.75rem; /* 44px touch target, now carried by the chip itself */
+  min-height: 2.75rem; /* 44px touch target */
   padding: var(--space-xs) var(--space-lg);
   border: 1px solid var(--color-border-dark);
   border-radius: var(--radius-full);
@@ -640,8 +641,9 @@
   transform: none;
 }
 
-/* Keyboard focus anywhere in a card rings the whole card, since the card is
-   what the main link now reaches. The focused control keeps its own ring. */
+/* Keyboard focus anywhere in a card rings the whole card, since the main
+   link's cover makes the whole card its target. The focused control keeps its
+   own ring. */
 .project-card:has(:focus-visible) {
   outline: 2px solid var(--color-accent);
   outline-offset: 4px;
@@ -672,16 +674,16 @@
 }
 
 @media (max-width: 968px) {
-  /* Single column: the role split and the staggered ledgers stack; the
-     dropped baselines no longer apply. */
+  /* Single column: the role split and the staggered ledgers stack, and the
+     Toolset gives up its step down. */
   .role {
     grid-template-columns: 1fr;
     grid-template-rows: none;
     gap: var(--space-lg);
   }
 
-  /* .role-meta too: left on its desktop span it made empty implicit columns,
-     and their gaps took width from the title and the bullets. */
+  /* .role-meta too: left on its desktop span it would make empty implicit
+     columns, whose gaps take width from the title and the bullets. */
   .role-title,
   .role-meta,
   .role-points {

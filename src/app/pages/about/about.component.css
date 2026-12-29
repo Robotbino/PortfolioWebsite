@@ -31,7 +31,7 @@
   /* The same twelve columns as .about-spread below, so the portrait plate can
      take the ledger's column (9–12) while the kicker and title keep the
      reading column. No row-gap: the kicker's own margin-bottom spaces the
-     two rows, exactly as it did when they were plain blocks. */
+     two rows. */
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: var(--space-xl);
@@ -189,9 +189,8 @@
 .about-ledger {
   grid-column: 9 / 13;
   /* Dropped baseline — the ledger starts below the bio's first lines so the
-     column tops don't tie; asymmetry keeps the spread editorial. One step
-     shallower than the original 3xl so the full poster clears a laptop
-     viewport. */
+     column tops don't tie; asymmetry keeps the spread editorial. No deeper
+     than --space-2xl, so the full poster clears a laptop viewport. */
   margin-top: var(--space-2xl);
   display: flex;
   flex-direction: column;
@@ -230,7 +229,7 @@
 .ledger-figure {
   display: flex;
   /* flex-end (not baseline) so the poster numeral's foot lines up with the
-     "Years" label while the restored glow icon stacks above it. */
+     "Years" label while the glow icon stacks above it. */
   align-items: flex-end;
   gap: var(--space-sm);
 }
@@ -368,7 +367,7 @@
 @media (max-width: 968px) {
   /* Single column from here: the ledger moves under the bio, so the plate
      hangs only through the header's margin — still one --space-lg clear of
-     the text that now starts there. */
+     the text that starts there. */
   .about-header {
     --plate-hang: calc(var(--space-4xl) - var(--space-lg));
   }
@@ -383,8 +382,9 @@
     grid-column: auto;
   }
 
-  /* Single column: the dropped baseline no longer applies; the two ledger
-     blocks sit side by side while there's width for it. */
+  /* Single column: the ledger sits under the bio, so it takes no dropped
+     baseline; the two ledger blocks sit side by side while there's width
+     for it. */
   .about-ledger {
     margin-top: 0;
     display: grid;
@@ -400,10 +400,10 @@
      foot, the plate back in the flow at a fixed size. Big enough to be a
      face, never so wide that "About Me" has to wrap: the title is 170px at
      2.5rem, and a 320px phone leaves 176px beside a 6rem plate. Height is
-     no longer coupled here; the row simply grows to the plate.
+     not coupled to the header here; the row simply grows to the plate.
      (The plate must NOT span both rows here as it does above: an in-flow
-     item's height is shared out across the rows it spans, which stretched
-     the kicker and dropped its hairline under the text.) */
+     item's height is shared out across the rows it spans, which would
+     stretch the kicker and drop its hairline under the text.) */
   .about-header {
     margin-bottom: var(--space-2xl);
     grid-template-columns: minmax(0, 1fr) auto;
@@ -422,7 +422,7 @@
   .about-plate {
     grid-column: 2;
     grid-row: 2;
-    /* Under the kicker now, not beside it: nothing for the rule to sit on. */
+    /* Under the kicker here, not beside it: nothing for the rule to sit on. */
     margin-top: 0;
   }
 

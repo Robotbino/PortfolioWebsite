@@ -3,8 +3,8 @@ import { Constellation, Link, SpectralClass, Star } from './constellation.model'
 import { SPECTRAL_TEMPERATURE, depthUnits } from './constellation-depth';
 
 /**
- * The fixed star/link data for the five route constellations and the per-index
- * drift traits they all share. Lives in its own file so the component file is
+ * The fixed star/link data for the five destinations' constellations and the
+ * per-index drift traits they all share. Lives in its own file so the component file is
  * about *driving* the morph, not enumerating asterisms.
  *
  * Every figure has 8 stars so positions can morph 1:1, but each keeps its OWN
@@ -18,9 +18,9 @@ export const MAX_LINKS = 8;
 // Per-index drift/size traits, shared across figures so a star keeps its
 // character (and its drift stays continuous) all the way through a morph.
 export const R = [3.3, 2.6, 2.2, 2.5, 2.7, 2.7, 2.6, 2.6];
-export const AMP = [6, 5, 5, 6, 6, 6, 7, 7];
-export const PHX = [0.0, 0.8, 1.6, 2.4, 3.2, 4.0, 4.8, 5.6];
-export const PHY = [1.0, 2.2, 0.4, 1.7, 2.6, 0.9, 1.5, 3.0];
+const AMP = [6, 5, 5, 6, 6, 6, 7, 7];
+const PHX = [0.0, 0.8, 1.6, 2.4, 3.2, 4.0, 4.8, 5.6];
+const PHY = [1.0, 2.2, 0.4, 1.7, 2.6, 0.9, 1.5, 3.0];
 
 /** A star's name, its distance in light-years and its spectral class. */
 export type StarFact = readonly [name: string, ly: number, cls: SpectralClass];
@@ -63,7 +63,7 @@ export function figure(
 // Sadr, Alnilam, Eta Leonis) are uncertain by hundreds of light-years; on the
 // log depth scale that is a modest shift, and Deneb and Sadr sit at the clamp
 // either way.
-export const byRoute = {
+export const byDestination = {
   // Ursa Major / the Big Dipper — the navigator's constellation (Home).
   home: figure(
     'Ursa Major',
@@ -236,6 +236,6 @@ export const byRoute = {
 
 // Destinations in scroll order; the morph runs between adjacent entries and
 // wraps from the last back to the first (the star map loops endlessly). Derived
-// from the destinations registry so this order can never drift from the shell
-// sections and nav links — the registry is the one source (see destinations.ts).
-export const order: Constellation[] = DESTINATIONS.map((d) => byRoute[d.figure]);
+// from the destinations registry so this order can never drift from the nav
+// links and the loop — the registry is the one source (see destinations.ts).
+export const order: Constellation[] = DESTINATIONS.map((d) => byDestination[d.figure]);

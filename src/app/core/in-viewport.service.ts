@@ -8,10 +8,10 @@ export type InViewCallback = (visible: boolean) => void;
  * its own IntersectionObserver, entry routing and teardown — and the zone story
  * is told once.
  *
- * Observers are shared by their option set: every caller uses the viewport
- * root, so `rootMargin` + `threshold` fully identify a reusable observer, and
- * one instance can watch many targets (the nav's #projects anchor and the
- * about-glow icons ride the same shared observer). The callback runs outside
+ * Observers are shared by their option set: `root`, `rootMargin` and
+ * `threshold` together identify a reusable observer, and one instance can
+ * watch many targets (the nav's #projects anchor and the About ledger's
+ * numerals ride the same shared observer). The callback runs outside
  * Angular so a viewport crossing never trips change detection; a consumer that
  * needs to touch a signal or binding wraps just that write in `zone.run`.
  *
@@ -77,10 +77,10 @@ export class InViewportService {
 
   /**
    * Shareable identity of an observer. Every caller uses the viewport root
-   * today, but `root` is part of what makes two observers interchangeable — it
-   * was left out of the key, so the first caller to pass a scroll container
-   * would have been handed a viewport-rooted observer instead. Roots are
-   * elements, not values, so they are identified by index in `roots`.
+   * today, but `root` is part of what makes two observers interchangeable:
+   * left out of the key, the first caller to pass a scroll container would be
+   * handed a viewport-rooted observer instead. Roots are elements, not values,
+   * so they are identified by index in `roots`.
    */
   private keyFor(options: IntersectionObserverInit): string {
     const root = options.root ?? null;

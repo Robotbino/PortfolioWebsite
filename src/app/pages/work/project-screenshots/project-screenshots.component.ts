@@ -38,6 +38,9 @@ export class ProjectScreenshotsComponent implements OnInit, OnDestroy {
    * How wide the screenshot is drawn, not how wide its box is. Side by side
    * with the text the box is tall and `object-fit: cover` fills its height, so
    * a 16:9 screenshot is drawn about 1100px wide and cropped to under 500.
+   * Both numbers restate the Work stylesheets: 768px is where `.project-content`
+   * goes single-column (work.component.css), and 1100px follows from the
+   * showcase `.project-card`'s 620px height (work.showcase.component.css).
    */
   readonly slotSizes = '(max-width: 768px) 100vw, 1100px';
 

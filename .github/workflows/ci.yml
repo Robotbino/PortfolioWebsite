@@ -1,5 +1,5 @@
-# Nothing gated a push before this: an unlinted, unformatted, untested commit
-# went straight to production, because Netlify builds whatever lands on main.
+# Netlify's deploy runs only the build (netlify.toml), so this workflow is
+# where lint, formatting and the tests are enforced.
 name: CI
 
 on:

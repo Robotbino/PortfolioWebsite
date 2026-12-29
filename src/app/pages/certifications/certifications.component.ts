@@ -29,6 +29,27 @@ import { ScrollRevealDirective } from '../../scroll-reveal.directive';
 
 /** Clear space, in CSS pixels, between the pointer and the preview beside it. */
 const POINTER_GAP = 24;
+/**
+ * Per-frame easing at 60Hz (see smoothingK): the preview following its target,
+ * the speed its turn is read from, and the shutter opening and closing.
+ */
+const FOLLOW_EASE = 0.16;
+const SPEED_EASE = 0.1;
+const OPEN_EASE = 0.14;
+const CLOSE_EASE = 0.18;
+/**
+ * How long a closing spotlight stays in the page before it is cleared up. It
+ * has to match the opacity fades on .certs-spotlight-scrim and
+ * .certs-spotlight-frame in the stylesheet.
+ */
+const SPOTLIGHT_CLOSE_MS = 320;
+
+/** Where the opening certificate grows from: a box on screen, or none, and the turn it starts with. */
+interface GrowStart {
+  box: CentredRect | null;
+  turn: number;
+  roll: number;
+}
 
 /**
  * Certifications — the loop's fifth destination. A typographic ledger (the
@@ -42,8 +63,9 @@ const POINTER_GAP = 24;
  * WebGL aurora for frame budget; the math lives in certifications.math.ts.
  *
  * Fail-open: without hover + fine pointer (touch) or with reduced motion the
- * cursor tether never arms — rows show a static thumbnail chip and the
- * spotlight (tap to open) carries the full certificate instead.
+ * cursor tether never arms, and the spotlight (click or tap a row) carries the
+ * full certificate instead. Where there is no hover the stylesheet also shows
+ * a thumbnail in each row.
  */
 @Component({
   selector: 'app-certifications',
@@ -83,17 +105,17 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
   readonly activeIndex = signal(-1);
 
   /**
-   * Whether the cursor tether runs at all: a fine pointer that can hover, with
+   * Whether the cursor preview runs at all: a fine pointer that can hover, with
    * motion allowed. Public because the template gates the preview <img> stack on
    * it too — `@media (hover: none) { display: none }` hides the preview but does
-   * NOT stop the browser fetching its images, so touch visitors were downloading
-   * every certificate to render a 4.5rem thumbnail chip. Assigned in
+   * NOT stop the browser fetching its images, and a touch visitor would download
+   * every certificate for a preview that can never show. Assigned in
    * ngAfterViewInit, before the arm observer can fire, so a plain field is
    * enough — no signal needed.
    */
-  enabled = false;
+  previewEnabled = false;
   private armRelease?: () => void;
-  private unsub: (() => void) | null = null;
+  private tickRelease: (() => void) | null = null;
 
   // Cursor tether state — targets set by events, rendered values by the tick.
   private targetX = 0;
@@ -108,6 +130,7 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
   private roll = 0;
   /** The --turn last written to the tilt element, as written. */
   private turnText = '';
+  /** The preview's scale: 0.9 with its shutter shut, growing to 1 as it opens. */
   private settle = 0.9;
   private targetOpen = 0;
   private progress = 0;
@@ -134,7 +157,7 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     const reduce = this.motion.reducedMotion();
     const hoverFine = this.motion.finePointer();
-    this.enabled = hoverFine && !reduce;
+    this.previewEnabled = hoverFine && !reduce;
 
     // Any navigation away closes the spotlight (releasing its scroll lock) so the
     // journey can't end up hidden behind a stale modal. No focus restore: focus
@@ -159,7 +182,7 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
       },
     );
 
-    if (this.enabled) {
+    if (this.previewEnabled) {
       this.zone.runOutsideAngular(() => {
         this.host.nativeElement.addEventListener('pointermove', this.onPointerMove, {
           passive: true,
@@ -169,10 +192,10 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
   }
 
   onRowEnter(index: number): void {
-    if (!this.enabled) {
+    if (!this.previewEnabled) {
       return;
     }
-    this.open(index);
+    this.showPreview(index);
   }
 
   /** Keyboard path: pin the preview beside the focused row (no cursor to follow). */
@@ -183,32 +206,33 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
       this.suppressNextFocus = false;
       return;
     }
-    if (!this.enabled) {
+    if (!this.previewEnabled) {
       return;
     }
     const row = event.currentTarget as HTMLElement;
     const rect = row.getBoundingClientRect(); // event-time read, never in the tick
     this.setTarget(rect.right, rect.top + rect.height / 2);
-    this.open(index);
+    this.showPreview(index);
   }
 
   onListLeave(): void {
-    this.close();
+    this.hidePreview();
   }
 
   onListFocusOut(event: FocusEvent): void {
     const list = this.listRef?.nativeElement;
     if (list && !list.contains(event.relatedTarget as Node | null)) {
-      this.close();
+      this.hidePreview();
     }
   }
 
   /**
-   * Open the spotlight: fill the dialog imperatively, then FLIP the frame from
-   * the live cursor preview (or the row's touch chip) to its resting place, so
-   * the certificate appears to grow out of the tease instead of popping in.
-   * All reads happen here at event time — never in the tick. Not gated by
-   * `enabled`: touch and reduced-motion users reach the certificate this way.
+   * Open the spotlight: fill the dialog, take hold of the page, then let the
+   * certificate grow to its resting place from whatever was already showing it
+   * (the cursor preview, or the row's thumbnail), so it appears to grow out of
+   * the tease instead of popping in. All reads happen here at event time —
+   * never in the tick. Not gated by `previewEnabled`: touch and reduced-motion
+   * visitors reach the certificate this way.
    */
   openSpotlight(index: number, event: Event): void {
     const root = this.spotlightRef?.nativeElement;
@@ -217,8 +241,8 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
     if (!root || !frame || !img) {
       return;
     }
-    const cert = this.certifications[index];
-    this.lastTrigger = event.currentTarget as HTMLElement;
+    const trigger = event.currentTarget as HTMLElement;
+    this.lastTrigger = trigger;
 
     // Reopening during a close animation: cancel the pending teardown.
     if (this.spotTimer !== null) {
@@ -227,13 +251,27 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
       root.classList.remove('is-closing');
     }
 
+    this.fillSpotlight(root, img, this.certifications[index]);
+    const start = this.growStart(trigger);
+    this.hidePreview();
+
+    root.classList.add('is-open');
+    root.setAttribute('aria-hidden', 'false');
+    this.holdPage(root);
+    this.growToRest(frame, start);
+
+    this.spotCloseRef?.nativeElement.focus();
+  }
+
+  /** Put one certificate into the dialog: its image, proportions, caption and Verify link. */
+  private fillSpotlight(root: HTMLElement, img: HTMLImageElement, cert: Certification): void {
     img.src = cert.img;
     img.alt = cert.alt;
     // The face inside the frame takes the certificate's own proportions; the
-    // frame keeps its 3:2 box whichever certificate opens, so the measure
-    // below, and the FLIP from the preview's identical box, are unaffected.
-    // Set on the dialog, not the frame, so the caption inherits it too and can
-    // match the face's width.
+    // frame keeps its 3:2 box whichever certificate opens, so the measure in
+    // growToRest, and the FLIP from the preview's identical box, are
+    // unaffected. Set on the dialog, not the frame, so the caption inherits it
+    // too and can match the face's width.
     root.style.setProperty('--cert-ratio', String(cert.width / cert.height));
     if (this.spotTitleRef) {
       this.spotTitleRef.nativeElement.textContent = cert.title;
@@ -247,52 +285,84 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
       verify.setAttribute('aria-label', 'Verify ' + cert.title + ' certificate (opens in new tab)');
     }
     root.setAttribute('aria-label', cert.title);
+  }
 
-    // FLIP source: the cursor preview if it's up (its untransformed centre and
-    // size, plus the turn it is showing), else the row's touch chip, flat.
+  /**
+   * What the certificate grows out of: the cursor preview if it is up (its
+   * untransformed centre and size, plus the turn it is showing), else the
+   * thumbnail in the row that was pressed, flat. With neither on screen there
+   * is no box, and growToRest grows it from the centre.
+   */
+  private growStart(trigger: HTMLElement): GrowStart {
     const tiltEl = this.tiltRef?.nativeElement;
-    const chip = this.lastTrigger?.querySelector<HTMLElement>('.certs-thumb');
-    let src: CentredRect | null = null;
-    let turn = 0;
-    let roll = 0;
     if (this.shown && tiltEl) {
-      src = {
-        cx: this.x,
-        cy: this.y,
-        w: tiltEl.offsetWidth * this.settle,
-        h: tiltEl.offsetHeight * this.settle,
+      return {
+        box: {
+          cx: this.x,
+          cy: this.y,
+          w: tiltEl.offsetWidth * this.settle,
+          h: tiltEl.offsetHeight * this.settle,
+        },
+        turn: this.turn,
+        roll: this.roll,
       };
-      turn = this.turn;
-      roll = this.roll;
-    } else if (chip && chip.offsetParent !== null) {
-      const r = chip.getBoundingClientRect();
-      src = { cx: r.x + r.width / 2, cy: r.y + r.height / 2, w: r.width, h: r.height };
     }
+    const chip = trigger.querySelector<HTMLElement>('.certs-thumb');
+    if (chip && chip.offsetParent !== null) {
+      const r = chip.getBoundingClientRect();
+      return {
+        box: { cx: r.x + r.width / 2, cy: r.y + r.height / 2, w: r.width, h: r.height },
+        turn: 0,
+        roll: 0,
+      };
+    }
+    return { box: null, turn: 0, roll: 0 };
+  }
 
-    this.close();
-
-    root.classList.add('is-open');
-    root.setAttribute('aria-hidden', 'false');
+  /**
+   * Everything the open dialog takes from the page behind it: the body flag,
+   * the scroll lock, the page's focusability, and Escape from anywhere.
+   * releasePage gives all of it back.
+   */
+  private holdPage(root: HTMLElement): void {
     document.body.classList.add(CertificationsComponent.BODY_OPEN_CLASS);
     this.spotlockRelease = this.scrollLock.acquire();
-    // ...and make aria-modal true. The Tab wrap below only fires while focus is
-    // already inside the dialog, so clicking the (unfocusable) certificate image
-    // dropped focus to <body> and the next Tab escaped into the page behind.
+    // Makes aria-modal true. The Tab wrap in onSpotlightKeydown only fires
+    // while focus is already inside the dialog; clicking the (unfocusable)
+    // certificate image drops focus to <body>, and without this the next Tab
+    // would escape into the page behind.
     this.spotInertRelease = this.pageInert.isolate(root);
     this.zone.runOutsideAngular(() => {
       document.addEventListener('keydown', this.onSpotlightDocKeydown);
     });
+  }
 
-    // Measure the frame at rest, place it on the source, then release: the
-    // transition carries it back to identity (reduced motion collapses this
-    // to an instant cut via the global rule).
+  /** Safe to call with nothing held, which is how ngOnDestroy uses it. */
+  private releasePage(): void {
+    document.body.classList.remove(CertificationsComponent.BODY_OPEN_CLASS);
+    document.removeEventListener('keydown', this.onSpotlightDocKeydown);
+    this.spotlockRelease?.();
+    this.spotlockRelease = null;
+    this.spotInertRelease?.();
+    this.spotInertRelease = null;
+  }
+
+  /**
+   * FLIP the frame from `start` to its resting place: measure it at rest, put
+   * it on the start box with the transition off, then let go, and the
+   * stylesheet's transition carries it back to identity (reduced motion
+   * collapses that to an instant cut via the global rule). The statements are
+   * order-sensitive: the start pose has to be committed by a layout read
+   * before it is cleared, or the browser sees no change to animate.
+   */
+  private growToRest(frame: HTMLElement, start: GrowStart): void {
     frame.style.transition = 'none';
     frame.style.transform = 'none';
     const dstRect = frame.getBoundingClientRect();
     const dst = { x: dstRect.x, y: dstRect.y, w: dstRect.width, h: dstRect.height };
-    const hasSource = !!src && src.w > 0 && src.h > 0;
+    const hasSource = !!start.box && start.box.w > 0 && start.box.h > 0;
     const from: CentredRect = hasSource
-      ? src!
+      ? start.box!
       : // No visible source (e.g. keyboard before any preview): grow from centre.
         { cx: dst.x + dst.w / 2, cy: dst.y + dst.h / 2, w: dst.w * 0.94, h: dst.h * 0.94 };
     const f = flipFromCentre(from, dst);
@@ -303,7 +373,7 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
     frame.style.transform =
       `translate3d(${f.tx.toFixed(2)}px, ${f.ty.toFixed(2)}px, 0) ` +
       `perspective(${CAMERA_PERSPECTIVE_PX}px) ` +
-      `rotateY(${turn.toFixed(2)}deg) rotateZ(${roll.toFixed(2)}deg) ` +
+      `rotateY(${start.turn.toFixed(2)}deg) rotateZ(${start.roll.toFixed(2)}deg) ` +
       `scale(${f.sx.toFixed(4)}, ${f.sy.toFixed(4)})`;
     if (!hasSource) {
       frame.style.opacity = '0';
@@ -312,8 +382,6 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
     frame.style.transition = '';
     frame.style.transform = '';
     frame.style.opacity = '';
-
-    this.spotCloseRef?.nativeElement.focus();
   }
 
   closeSpotlight(options: { restoreFocus?: boolean } = {}): void {
@@ -325,17 +393,12 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
     root.classList.remove('is-open');
     root.classList.add('is-closing');
     root.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove(CertificationsComponent.BODY_OPEN_CLASS);
     if (frame) {
       frame.style.transformOrigin = '';
       frame.style.transform = 'scale(0.97)';
       frame.style.opacity = '0';
     }
-    document.removeEventListener('keydown', this.onSpotlightDocKeydown);
-    this.spotlockRelease?.();
-    this.spotlockRelease = null;
-    this.spotInertRelease?.();
-    this.spotInertRelease = null;
+    this.releasePage();
 
     // Let the exit fade finish before hiding, then clear the inline styles so
     // the next open starts clean.
@@ -347,7 +410,7 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
           frame.style.transform = '';
           frame.style.opacity = '';
         }
-      }, 320);
+      }, SPOTLIGHT_CLOSE_MS);
     });
 
     // The page hasn't scrolled while locked, so the row is still in view —
@@ -387,7 +450,7 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
     }
   };
 
-  private open(index: number): void {
+  private showPreview(index: number): void {
     // Row switch while open: partially re-fire the shutter (a "blink") so the
     // new certificate gets its own reveal beat instead of a bare crossfade.
     if (this.shown && index !== this.activeIndex()) {
@@ -406,7 +469,8 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
     this.ensureLoop();
   }
 
-  private close(): void {
+  /** Only sets the target: the tick closes the shutter and then lets the frame loop go. */
+  private hidePreview(): void {
     this.activeIndex.set(-1);
     this.targetOpen = 0;
   }
@@ -452,8 +516,8 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
   }
 
   private ensureLoop(): void {
-    if (!this.unsub) {
-      this.unsub = this.pulse.onTick(this.tick);
+    if (!this.tickRelease) {
+      this.tickRelease = this.pulse.onTick(this.tick);
     }
   }
 
@@ -467,7 +531,7 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
-    const kPos = smoothingK(dt, 0.16);
+    const kPos = smoothingK(dt, FOLLOW_EASE);
     const prevX = this.x;
     this.x += (this.targetX - this.x) * kPos;
     this.y += (this.targetY - this.y) * kPos;
@@ -475,9 +539,9 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
     // Velocity of the *rendered* position, so the tilt swings with the tether
     // (already smoothed) instead of jittering with raw pointer deltas.
     const instVx = dt > 0 ? (this.x - prevX) / dt : 0;
-    this.vx += (instVx - this.vx) * smoothingK(dt, 0.1);
+    this.vx += (instVx - this.vx) * smoothingK(dt, SPEED_EASE);
 
-    const kOpen = smoothingK(dt, this.targetOpen === 1 ? 0.14 : 0.18);
+    const kOpen = smoothingK(dt, this.targetOpen === 1 ? OPEN_EASE : CLOSE_EASE);
     this.progress += (this.targetOpen - this.progress) * kOpen;
 
     const eased = easeOutCubic(this.progress);
@@ -518,28 +582,22 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
       preview.style.opacity = '0';
       mask.style.transform = 'scaleY(1)';
       unmask.style.transform = 'scaleY(1)';
-      this.unsub?.();
-      this.unsub = null;
+      this.tickRelease?.();
+      this.tickRelease = null;
     }
   };
 
   ngOnDestroy(): void {
-    this.unsub?.();
+    this.tickRelease?.();
     this.armRelease?.();
     this.navRelease?.();
     this.navRelease = null;
     this.host.nativeElement.removeEventListener('pointermove', this.onPointerMove);
-    document.removeEventListener('keydown', this.onSpotlightDocKeydown);
     if (this.spotTimer !== null) {
       clearTimeout(this.spotTimer);
     }
-    // If destroyed with the spotlight open, release its holds on the scroll lock
-    // and the page inerting, and drop the body flag the nav styles key off —
-    // otherwise the page stays locked and untabbable with no dialog on screen.
-    document.body.classList.remove(CertificationsComponent.BODY_OPEN_CLASS);
-    this.spotlockRelease?.();
-    this.spotlockRelease = null;
-    this.spotInertRelease?.();
-    this.spotInertRelease = null;
+    // If destroyed with the spotlight open, give the page back — otherwise it
+    // stays locked and untabbable with no dialog on screen.
+    this.releasePage();
   }
 }

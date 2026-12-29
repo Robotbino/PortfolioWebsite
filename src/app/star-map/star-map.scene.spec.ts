@@ -1,4 +1,4 @@
-import { byRoute } from '../constellation/constellation.figures';
+import { byDestination } from '../constellation/constellation.figures';
 import { Constellation } from '../constellation/constellation.model';
 import { starMapPalette } from '../core/star-map-palette';
 import {
@@ -48,7 +48,7 @@ function restScene(framing: Framing): StarMapScene {
 }
 
 /** Ursa Major on its own, settled, entrance over, no drift. */
-function still(figure: Constellation = byRoute.home, overrides: Partial<FigureFrame> = {}) {
+function still(figure: Constellation = byDestination.home, overrides: Partial<FigureFrame> = {}) {
   return {
     stars: figure.stars,
     fromLinks: figure.links,
@@ -73,7 +73,7 @@ describe('writeFigure', () => {
     writeFigure(scene, still(), DESKTOP, DARK);
     const s = framingScale(DESKTOP);
 
-    byRoute.home.stars.forEach((authored, i) => {
+    byDestination.home.stars.forEach((authored, i) => {
       const [x, y, core, halo, alpha] = star(scene, i);
       expect(x).toBeCloseTo(DESKTOP.cx + s * (authored.x - 150), 2);
       expect(y).toBeCloseTo(DESKTOP.cy + s * (authored.y - 150), 2);
@@ -88,19 +88,19 @@ describe('writeFigure', () => {
     const scene = restScene(DESKTOP);
     writeFigure(scene, still(), DESKTOP, DARK);
     const atRest = star(scene, 0)[2];
-    writeFigure(scene, still(byRoute.home, { transit: 0.5 }), DESKTOP, DARK);
+    writeFigure(scene, still(byDestination.home, { transit: 0.5 }), DESKTOP, DARK);
     expect(star(scene, 0)[2]).toBeCloseTo(atRest * 0.91, 4);
   });
 
   it('cross-fades the departing figure’s lines into the arriving one’s', () => {
     const scene = restScene(DESKTOP);
-    const frame = still(byRoute.home, { toLinks: byRoute.work.links, frac: 0.25 });
+    const frame = still(byDestination.home, { toLinks: byDestination.work.links, frac: 0.25 });
     writeFigure(scene, frame, DESKTOP, DARK);
 
     // Alpha at each layer's first A end: the palette's line alpha, the layer's
     // share of the cross-fade, and the depth fade of the star it starts from.
-    const departingA = byRoute.home.links[0].a;
-    const arrivingA = byRoute.work.links[0].a;
+    const departingA = byDestination.home.links[0].a;
+    const arrivingA = byDestination.work.links[0].a;
     expect(link(scene, 0)[4]).toBeCloseTo(DARK.lineAlpha * 0.75 * depthFadeAt(departingA), 6);
     expect(link(scene, 8)[4]).toBeCloseTo(DARK.lineAlpha * 0.25 * depthFadeAt(arrivingA), 6);
   });
@@ -124,7 +124,7 @@ describe('writeFigure', () => {
 
   it('starts the entrance from nothing and lands it complete', () => {
     const scene = restScene(DESKTOP);
-    writeFigure(scene, still(byRoute.home, { sinceEntrance: 0 }), DESKTOP, DARK);
+    writeFigure(scene, still(byDestination.home, { sinceEntrance: 0 }), DESKTOP, DARK);
     for (let i = 0; i < 8; i++) {
       expect(star(scene, i)[4]).toBe(0);
       expect(star(scene, i)[5]).toBe(0);
@@ -134,7 +134,7 @@ describe('writeFigure', () => {
     expect(alphaA).toBe(0);
     expect(entranceFieldOpacity(0)).toBe(0);
 
-    writeFigure(scene, still(byRoute.home, { sinceEntrance: ENTRANCE_MS }), DESKTOP, DARK);
+    writeFigure(scene, still(byDestination.home, { sinceEntrance: ENTRANCE_MS }), DESKTOP, DARK);
     expect(star(scene, 7)[4]).toBeGreaterThanOrEqual(0.8);
     expect(link(scene, 6)[4]).toBeGreaterThan(0);
     expect(entranceFieldOpacity(ENTRANCE_MS)).toBe(1);
@@ -146,7 +146,12 @@ describe('writeFigure', () => {
     const core = [0, 6].map((i) => star(scene, i)[2]);
     const line = [0, 5].map((slot) => link(scene, slot)[4]);
 
-    writeFigure(scene, still(byRoute.home, { emphasis: [1, 0, 0, 0, 0, 0, 0, 0] }), DESKTOP, DARK);
+    writeFigure(
+      scene,
+      still(byDestination.home, { emphasis: [1, 0, 0, 0, 0, 0, 0, 0] }),
+      DESKTOP,
+      DARK,
+    );
     expect(star(scene, 0)[2]).toBeGreaterThan(core[0]);
     expect(star(scene, 6)[2]).toBe(core[1]);
     expect(link(scene, 0)[4]).toBeGreaterThan(line[0]);
@@ -158,7 +163,7 @@ describe('writeFigure', () => {
     writeFigure(scene, still(), DESKTOP, DARK);
     const full = { star: Array.from(star(scene, 3).subarray(0, 6)), line: link(scene, 2)[4] };
 
-    writeFigure(scene, still(byRoute.home, { opacity: 0.5 }), DESKTOP, DARK);
+    writeFigure(scene, still(byDestination.home, { opacity: 0.5 }), DESKTOP, DARK);
     const [x, y, core, halo, alpha, haloAlpha] = star(scene, 3);
     expect([x, y, core, halo]).toEqual(full.star.slice(0, 4));
     expect(alpha).toBeCloseTo(full.star[4] * 0.5, 6);
@@ -169,10 +174,10 @@ describe('writeFigure', () => {
   it('brings the star under the mouse back to full strength in a fainter figure', () => {
     const scene = restScene(DESKTOP);
     const lit = [1, 0, 0, 0, 0, 0, 0, 0];
-    writeFigure(scene, still(byRoute.home, { emphasis: lit }), DESKTOP, DARK);
+    writeFigure(scene, still(byDestination.home, { emphasis: lit }), DESKTOP, DARK);
     const full = [star(scene, 0)[4], star(scene, 0)[5], star(scene, 6)[4]];
 
-    writeFigure(scene, still(byRoute.home, { emphasis: lit, opacity: 0.5 }), DESKTOP, DARK);
+    writeFigure(scene, still(byDestination.home, { emphasis: lit, opacity: 0.5 }), DESKTOP, DARK);
     expect(star(scene, 0)[4]).toBeCloseTo(full[0], 6);
     expect(star(scene, 0)[5]).toBeCloseTo(full[1], 6);
     expect(star(scene, 6)[4]).toBeCloseTo(full[2] * 0.5, 6);
@@ -180,16 +185,31 @@ describe('writeFigure', () => {
 
   it('drifts the stars only when drift is on', () => {
     const scene = restScene(DESKTOP);
-    writeFigure(scene, still(byRoute.home, { time: 3 }), DESKTOP, DARK);
+    writeFigure(scene, still(byDestination.home, { time: 3 }), DESKTOP, DARK);
     const fixed = star(scene, 0)[0];
-    writeFigure(scene, still(byRoute.home, { time: 3, drift: 1 }), DESKTOP, DARK);
+    writeFigure(scene, still(byDestination.home, { time: 3, drift: 1 }), DESKTOP, DARK);
     expect(star(scene, 0)[0]).not.toBeCloseTo(fixed, 1);
+  });
+
+  it('drifts each star on the orbit the SVG gives it: across on one rate, up and down on a slower one', () => {
+    const scene = restScene(DESKTOP);
+    const s = framingScale(DESKTOP);
+    const time = 3;
+    writeFigure(scene, still(byDestination.home, { time, drift: 1 }), DESKTOP, DARK);
+
+    byDestination.home.stars.forEach((authored, i) => {
+      const [x, y] = star(scene, i);
+      const across = authored.amp * Math.sin(time * 0.5 + authored.phx);
+      const upAndDown = authored.amp * Math.cos(time * 0.4 + authored.phy);
+      expect(x).toBeCloseTo(DESKTOP.cx + s * (authored.x + across - 150), 2);
+      expect(y).toBeCloseTo(DESKTOP.cy + s * (authored.y + upAndDown - 150), 2);
+    });
   });
 });
 
 describe('labelSide', () => {
   it('keeps every name off the other stars, in every figure', () => {
-    for (const [route, figure] of Object.entries(byRoute)) {
+    for (const [destination, figure] of Object.entries(byDestination)) {
       const scene = restScene(DESKTOP);
       writeFigure(scene, still(figure), DESKTOP, DARK);
       figure.stars.forEach(({ name }, i) => {
@@ -201,7 +221,7 @@ describe('labelSide', () => {
           return k !== i && dx > 8 && dx < 170 && dy > 8 && dy < 62;
         });
         expect(covered.map((s) => s.name))
-          .withContext(`${route}: ${name}`)
+          .withContext(`${destination}: ${name}`)
           .toEqual([]);
       });
     }
@@ -227,6 +247,6 @@ describe('haloColour', () => {
 
 /** The link depth fade at Ursa Major's star `i`: 0.6 at the deepest, 1 on or before the plane. */
 function depthFadeAt(i: number): number {
-  const depth = byRoute.home.stars[i].depth;
+  const depth = byDestination.home.stars[i].depth;
   return 0.6 + 0.4 * Math.min(1, Math.max(0, 1 + depth / 140));
 }

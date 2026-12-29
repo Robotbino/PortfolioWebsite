@@ -1,13 +1,13 @@
 import { Constellation, Star } from './constellation.model';
 
 /**
- * The interpolated figure at one point in a morph. Named for what it is rather
- * than `MorphFrame`, which is also the name of MorphDriver's per-frame output —
- * two exported interfaces with one name in the same folder.
+ * The interpolated figure at one point in a morph. Not `MorphFrame`: that name
+ * belongs to MorphDriver's per-frame output, in the same folder.
  *
- * Deliberately carries no precomputed link segments: the component draws its
- * own lines in `drawLinks` from the star positions AFTER drift is applied, which
- * a segment array built here could not account for. Building one would be pure
+ * Deliberately carries no precomputed link segments: each renderer draws its
+ * own lines from the star positions AFTER drift is applied (`drawLinks` in
+ * ConstellationComponent, `writeFigure` in star-map.scene), which a segment
+ * array built here could not account for. Building one would be pure
  * allocation on the 60fps path.
  */
 export interface MorphedFigure {

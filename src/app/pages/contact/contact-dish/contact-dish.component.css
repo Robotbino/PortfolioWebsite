@@ -4,10 +4,10 @@
    The host hangs off the colophon (position: relative) with its foot on the
    colophon's top border, right-aligned. Its width is whatever the corner
    leaves: the email marquee's address, arrow and Copy button take about 62rem
-   of the row at desktop sizes (the address is capped at 4rem type there), and
-   the dish never reaches past them. Its height follows from the viewBox,
-   bound as aspect-ratio on the host; at 14.5rem wide its top stops short of
-   the channel list above. */
+   of the row at desktop sizes (the address is capped at 4rem type there, by
+   .marquee-link in contact.component.css), and the dish never reaches past
+   them. Its height follows from the viewBox, bound as aspect-ratio on the
+   host; at 14.5rem wide its top stops short of the channel list above. */
 :host {
   position: absolute;
   right: 0;

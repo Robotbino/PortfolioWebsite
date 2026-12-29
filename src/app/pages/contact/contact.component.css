@@ -243,7 +243,8 @@
     color var(--transition-base);
 }
 
-/* Keep the email address from crowding the copy button on narrow columns. */
+/* Let a long handle shrink inside its row instead of pushing the arrow out
+   of it on a narrow column. */
 .channel-meta {
   min-width: 0;
 }
@@ -440,7 +441,9 @@
   gap: var(--space-sm);
   /* 6.4vw leaves room for the trailing arrow + gap beside the 23-character
      address, so the poster moment stays one unbroken line down to 320px
-     phones instead of turning into a ragged mid-word wrap. */
+     phones instead of turning into a ragged mid-word wrap. The 4rem cap is
+     what the listening dish's width allows for: the 62rem in
+     contact-dish.component.css (:host). */
   font-family: var(--font-family-display);
   font-size: clamp(1.25rem, 6.4vw, 4rem);
   font-weight: var(--font-weight-semibold);
@@ -569,8 +572,8 @@
   }
 
   /* On .contact-lead-body, not .contact-lead: the copy lives in the -body, which
-     sets its own --font-size-xl and therefore won out over an override on the
-     wrapper. The mobile step-down silently never applied. */
+     sets its own --font-size-xl, so a step-down on the wrapper would never
+     reach it. */
   .contact-lead-body {
     font-size: var(--font-size-lg);
   }

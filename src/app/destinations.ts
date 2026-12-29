@@ -1,10 +1,13 @@
 /**
  * The star-map's destinations — the single source of truth for the looping
  * cycle's list: which stops exist, their order, their labels, and which
- * constellation figure each shows. The shell sections, the nav links, and the
- * constellation `order` all derive from this one list instead of hand-syncing
- * three parallel copies, so adding a destination is one edit and the ids can't
- * drift. See docs/adr/0007.
+ * constellation figure each shows. The nav links, the constellation `order`
+ * and the loop's active-destination answer all derive from this one list, so
+ * their ids and order cannot drift apart. See docs/adr/0007.
+ *
+ * The shell is the exception: each destination's `<section>` is written by
+ * hand in app.component.html, because each mounts a different component. Its
+ * ids and order have to match this list, which app.component.spec.ts checks.
  *
  * Deliberately imports nothing from the constellation: the figure key is a plain
  * string union so the dependency runs one way (constellation.figures consumes
@@ -16,7 +19,7 @@
  * Those two one-offs stay hand-written in the nav template.
  */
 
-/** A constellation figure key — must resolve in `byRoute` (spec-guarded). */
+/** A constellation figure key — must resolve in `byDestination` (spec-guarded). */
 export type DestinationFigure = 'home' | 'work' | 'about' | 'certifications' | 'contact';
 
 export interface Destination {

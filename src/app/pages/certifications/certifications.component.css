@@ -210,10 +210,10 @@
 @media (hover: hover) and (pointer: fine) {
   /* Sibling dim: the hovered row holds, the rest recede — the list reads as an
      index being scanned. Opacity only.
-     0.65, not 0.4: at 0.4 the certificate titles in every non-hovered row fell to
-     roughly 2.5:1 against the page, so resting the cursor anywhere in the ledger
-     made four of the five unreadable. 0.65 still reads clearly as recessive while
-     keeping the titles legible. */
+     0.65, not 0.4: at 0.4 the certificate titles in every non-hovered row fall to
+     roughly 2.5:1 against the light theme's page, so resting the cursor anywhere
+     in the ledger leaves four of the five unreadable. 0.65 still reads clearly as
+     recessive while keeping the titles legible. */
   .certs-list:hover .certs-row > * {
     opacity: 0.65;
   }
@@ -279,7 +279,9 @@
   transform: translateX(0);
 }
 
-/* Each row's rule starts drawing just after the row itself starts to rise. */
+/* Each row's rule starts drawing just after the row itself starts to rise.
+   One line per entry in CERTIFICATIONS (certifications-data.ts); a row
+   without one rises with no stagger. */
 .certs-row.scroll-reveal:nth-child(1) { transition-delay: 60ms;  --rule-delay: 120ms; }
 .certs-row.scroll-reveal:nth-child(2) { transition-delay: 130ms; --rule-delay: 190ms; }
 .certs-row.scroll-reveal:nth-child(3) { transition-delay: 200ms; --rule-delay: 260ms; }
@@ -326,7 +328,9 @@
 }
 
 /* A size container, so each face can be fitted against both the box's width
-   and its height (cqw / cqh) with no script. */
+   and its height (cqw / cqh) with no script. The width and the 3:2 ratio are
+   repeated in certifications.component.ts (previewHalfWidth(), setTarget()),
+   which clamps the preview to the viewport without measuring it. */
 .certs-preview-tilt {
   width: min(30rem, 36vw);
   aspect-ratio: 3 / 2;
@@ -472,6 +476,9 @@
      scrim lets the next section's display title read through the caption. */
   background: rgba(var(--scrim-rgb), 0.94);
   opacity: 0;
+  /* 320ms, like the frame's opacity below: the closing fade that the timer in
+     closeSpotlight() (certifications.component.ts) waits out before it hides
+     the dialog. */
   transition: opacity 320ms var(--ease-out-quart);
 }
 

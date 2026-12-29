@@ -1,5 +1,6 @@
 /**
- * Static copy that drives the Certifications page, mirroring work-data.ts.
+ * Static copy that drives the Certifications destination, mirroring
+ * work-data.ts.
  *
  * Titles, issuers and verify URLs are credentials: they reproduce the issuer's
  * record verbatim and must not be embellished. `img`/`alt` are presentation

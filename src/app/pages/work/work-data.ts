@@ -1,6 +1,7 @@
 /**
- * Static copy that drives the Work page. Lifted out of the template so the
- * markup is one *ngFor per section and the editorial content stays in TS.
+ * Static copy for the Work destination: the role, the technologies ledger and
+ * the project cards. Kept as data so the template loops over each list rather
+ * than repeating markup per entry.
  */
 
 export interface ExperienceGroup {
@@ -309,9 +310,9 @@ export const PROJECTS: readonly Project[] = [
     href: 'https://github.com/Robotbino/PorfolioWebsite',
     screenshots: [
       {
-        // The whole home page in a window about as tall as the card's image
-        // box, so nothing is cut mid-word. Anchored right: the left edge is the
-        // side the card fades out, and the side that gives when the box narrows.
+        // All of Home in a window about as tall as the card's image box, so
+        // nothing is cut mid-word. Anchored right: the left edge is the side
+        // the card fades out, and the side that gives when the box narrows.
         dark: '/assets/portfolio-home-dark.webp',
         light: '/assets/portfolio-home-light.webp',
         width: 2000,

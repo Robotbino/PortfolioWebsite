@@ -38,13 +38,13 @@
     <meta name="twitter:image:alt" content="Bino Hlongwana — Full-Stack Developer. Enterprise software that holds up." />
     <!-- The hero headline is the LCP element, and it is set in TWO weights: the
         Black(900) surname everywhere, above a first name that is
-        ExtraLight(200) on desktop but Thin(100) at <=768px (see the
-        landingpage media query). Preloading only 200/900 would have phones — the
-        device class that needs it most — fetch a weight that paints nothing
-        above the fold while the weight that DOES paint arrives late and
-        reflows. The media attribute on each preload mirrors that
-        breakpoint, so exactly two faces are fetched either way. Keep the three
-        in step: this pair, the CSS media query, and the ladder below.
+        ExtraLight(200) on desktop but Thin(100) at <=768px (.hero-name-first
+        in landingpage.component.css). Preloading only 200/900 would have phones
+        — the device class that needs it most — fetch a weight that paints
+        nothing above the fold while the weight that DOES paint arrives late and
+        reflows. The media attribute on each preload mirrors that breakpoint, so
+        exactly two faces are fetched either way. Keep the three in step: this
+        pair, that media query, and the @font-face ladder in styles.css.
         Preloading the whole ladder would just make them compete for bandwidth.
 
         These hrefs must match the @font-face src in styles.css BYTE FOR BYTE, or

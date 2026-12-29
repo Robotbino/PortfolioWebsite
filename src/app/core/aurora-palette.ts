@@ -1,9 +1,9 @@
 /**
  * The theme → aurora tuning mapping, pure and DOM-free. The aurora backdrop's
- * palette and feel ARE a theme decision (dark vs light), so they live behind the
- * theme seam here instead of being authored as raw hex + GLSL tuning in the
- * shell template. ThemeService exposes this as a memoized computed; the aurora
- * keeps its plain @Input seam and never learns where the values come from.
+ * palette and feel ARE a theme decision (dark vs light), so they are defined
+ * here, beside the theme, rather than as raw hex + GLSL tuning in the shell
+ * template. ThemeService exposes this as a memoized computed; the aurora takes
+ * plain @Inputs and never learns where the values come from.
  */
 export interface AuroraPalette {
   colorStops: [string, string, string];
@@ -25,11 +25,10 @@ export function auroraPalette(isDark: boolean): AuroraPalette {
       }
     : // Warm dawn ramp — cream → peach → amber. With lift:1 the stops paint as
       // their true colour, so they must carry real weight against the white page
-      // or the aurora reads as invisible (a near-white ramp did). Deepens left→
-      // right so the strongest amber falls in the negative space the hero leaves
-      // clear, while the lighter left stop keeps the reading column's text at AA.
-      // Amplitude lifted from a near-flat 0.25 so the bands actually move and
-      // glow.
+      // or the aurora reads as invisible. Deepens left→right so the strongest
+      // amber falls in the negative space the hero leaves clear, while the
+      // lighter left stop keeps the reading column's text at AA. Amplitude is
+      // kept well clear of flat so the bands visibly move and glow.
       {
         colorStops: ['#FBEAD9', '#F3D3AE', '#E8BC8C'],
         blend: 1.0,

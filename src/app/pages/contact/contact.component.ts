@@ -23,9 +23,9 @@ export class ContactComponent implements OnDestroy {
 
   /**
    * Announced by the live region beside the button. The swapped `aria-label`
-   * alone was not enough: relabelling the element that already has focus is
-   * announced inconsistently across screen readers, and a silent failure told
-   * a non-sighted visitor nothing at all.
+   * alone is not enough: relabelling the element that already has focus is
+   * announced inconsistently across screen readers, and a failed copy changes
+   * no label, so without this it would be silent.
    */
   readonly copyStatus = signal('');
 

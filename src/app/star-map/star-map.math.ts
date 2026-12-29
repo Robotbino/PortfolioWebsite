@@ -22,7 +22,7 @@ export type Mat4 = Float32Array;
 export const FOCAL = CAMERA_PERSPECTIVE_PX;
 
 /** Side of the authored constellation charts, in figure units (their SVG viewBox). */
-export const FIGURE_UNITS = 300;
+const FIGURE_UNITS = 300;
 const HALF_FIGURE = FIGURE_UNITS / 2;
 
 const DEG = Math.PI / 180;
@@ -59,6 +59,10 @@ export const RIG = {
   swingDir: [1, -1, 1, -1, 1] as readonly (1 | -1)[],
 } as const;
 
+/** The furthest the figure turns by hand, in degrees each way. */
+const TURN_YAW_MAX_DEG = 70;
+const TURN_PITCH_MAX_DEG = 32;
+
 /**
  * Turning the constellation by hand. The figure turns up to the limits here;
  * the field behind it turns by a small share, capped to what a morph's swing
@@ -67,14 +71,15 @@ export const RIG = {
 export const TURN = {
   /** Radians the hand asks for by dragging the width of the figure's box. */
   perBox: 140 * DEG,
-  yawMax: 70 * DEG,
-  pitchMax: 32 * DEG,
+  yawMax: TURN_YAW_MAX_DEG * DEG,
+  pitchMax: TURN_PITCH_MAX_DEG * DEG,
   /** Fastest a flick can leave the figure turning, in radians a second. */
   maxSpeed: 6,
   /** Back to face-on in about a second, with one soft overshoot. */
   spring: { k: 30, c: 7, eps: 0.0005 },
-  fieldYaw: RIG.swingYawDeg / 70,
-  fieldPitch: RIG.swingPitchDeg / 32,
+  /** The field's share of the figure's turn: at the figure's limit, the field is at a swing's. */
+  fieldYaw: RIG.swingYawDeg / TURN_YAW_MAX_DEG,
+  fieldPitch: RIG.swingPitchDeg / TURN_PITCH_MAX_DEG,
 } as const;
 
 /** The background field, generated once in screen-relative units (see fieldPoints). */
@@ -112,7 +117,7 @@ export const FIELD = {
 } as const;
 
 /** Device pixels the canvas may allocate before its pixel ratio is reduced. */
-export const PIXEL_BUDGET = 3.5e6;
+const PIXEL_BUDGET = 3.5e6;
 
 /**
  * Where the figure is framed on the canvas: the centre and width, in CSS px,

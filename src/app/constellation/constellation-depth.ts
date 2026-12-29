@@ -7,7 +7,7 @@ import { SpectralClass } from './constellation.model';
  */
 
 /** Figure units of depth per unit of ln(light-years). */
-export const DEPTH_PER_LN_LY = 90;
+const DEPTH_PER_LN_LY = 90;
 
 /**
  * The furthest a star may sit from its figure's plane, in figure units. Deneb

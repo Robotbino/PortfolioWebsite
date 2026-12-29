@@ -9,10 +9,10 @@ import {
   ViewChildren,
   inject,
 } from '@angular/core';
-import { Constellation, Link, Star } from './constellation.model';
+import { Link, Star } from './constellation.model';
 import { interpolateConstellation } from './constellation-morph';
 import { MAX_LINKS, R, STAR_COUNT, order } from './constellation.figures';
-import { MorphDriver, figureOpacity } from './morph-driver';
+import { FIGURE_MOTION, MorphDriver, figureOpacity } from './morph-driver';
 import { ScrollLoopService } from '../scroll-loop.service';
 import { FramePulseService } from '../core/frame-pulse.service';
 import { MotionSettingsService } from '../core/motion-settings.service';
@@ -40,10 +40,6 @@ export class ConstellationComponent implements AfterViewInit, OnDestroy {
    */
   @Input() resume = false;
 
-  // The morph cycles through these in scroll order; figure data lives in
-  // constellation.figures.ts so this file stays focused on driving the morph.
-  private readonly order: Constellation[] = order;
-
   // Stable handles for the template; positions/links are set imperatively.
   readonly starIndices = Array.from({ length: STAR_COUNT }, (_, i) => i);
   readonly linkSlots = Array.from({ length: MAX_LINKS }, (_, i) => i);
@@ -54,7 +50,7 @@ export class ConstellationComponent implements AfterViewInit, OnDestroy {
   @ViewChildren('lineTo') private lineToEls!: QueryList<ElementRef<SVGLineElement>>;
 
   private readonly driver = new MorphDriver();
-  private unsub: (() => void) | null = null;
+  private releaseTick: (() => void) | null = null;
   // Live, not snapshotted at init, so flipping the OS reduced-motion switch
   // stops the drift without a reload. Read inside the out-of-zone rAF, so it
   // schedules no change detection.
@@ -76,10 +72,10 @@ export class ConstellationComponent implements AfterViewInit, OnDestroy {
 
     if (this.resume) {
       // The driver's reduced-motion path snaps straight to the target.
-      this.driver.advance(this.loop.position(), this.loop.cycleLength || this.order.length, true);
+      this.driver.advance(this.loop.position(), this.loop.cycleLength || order.length, true);
     }
     this.renderAt(performance.now());
-    this.unsub = this.pulse.onTick((now) => this.renderAt(now));
+    this.releaseTick = this.pulse.onTick((now) => this.renderAt(now));
     // The far plane of the hero's parallax (see HeroParallaxService).
     this.releaseParallax = this.parallax.attach(this.host.nativeElement);
   }
@@ -90,7 +86,7 @@ export class ConstellationComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
-    const count = this.loop.cycleLength || this.order.length;
+    const count = this.loop.cycleLength || order.length;
     const target = this.loop.position();
     const frame = this.driver.advance(target, count, this.reduceMotion);
 
@@ -116,21 +112,20 @@ export class ConstellationComponent implements AfterViewInit, OnDestroy {
       this.host.nativeElement.style.setProperty('--figure-opacity', opacity);
     }
 
-    const from = this.order[frame.fromIndex];
-    const to = this.order[frame.toIndex];
+    const from = order[frame.fromIndex];
+    const to = order[frame.toIndex];
     const stars: Star[] = interpolateConstellation(from, to, frame.eased).stars;
 
     const drift = this.reduceMotion ? 0 : 1;
-    const settle = (1 - 0.18 * frame.transit).toFixed(3);
+    const settle = (1 - FIGURE_MOTION.transitShrink * frame.transit).toFixed(3);
     const time = now / 1000;
-    const speed = 0.5;
     const px = new Array<number>(stars.length);
     const py = new Array<number>(stars.length);
 
     for (let i = 0; i < stars.length; i++) {
       const s = stars[i];
-      const ox = drift * s.amp * Math.sin(time * speed + s.phx);
-      const oy = drift * s.amp * Math.cos(time * speed * 0.8 + s.phy);
+      const ox = drift * s.amp * Math.sin(time * FIGURE_MOTION.driftRateX + s.phx);
+      const oy = drift * s.amp * Math.cos(time * FIGURE_MOTION.driftRateY + s.phy);
       px[i] = s.x + ox;
       py[i] = s.y + oy;
       groups[i].setAttribute(
@@ -139,7 +134,7 @@ export class ConstellationComponent implements AfterViewInit, OnDestroy {
       );
     }
 
-    const dim = 1 - 0.5 * frame.transit;
+    const dim = 1 - FIGURE_MOTION.transitLinkDim * frame.transit;
     this.drawLinks(this.fromSegs, from.links, px, py, dim * (1 - frame.frac));
     this.drawLinks(this.toSegs, to.links, px, py, dim * frame.frac);
   }
@@ -168,7 +163,7 @@ export class ConstellationComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.unsub?.();
+    this.releaseTick?.();
     this.releaseParallax?.();
   }
 }

@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AppComponent } from './app.component';
 import { ThemeService } from './core/theme.service';
@@ -6,6 +6,7 @@ import { MotionSettingsService } from './core/motion-settings.service';
 import { InViewCallback, InViewportService } from './core/in-viewport.service';
 import { NavTransitionService } from './core/nav-transition.service';
 import { ScrollLoopService } from './scroll-loop.service';
+import { DESTINATIONS } from './destinations';
 
 /**
  * The shell's real template mounts the whole site. The arrival wiring only
@@ -26,24 +27,22 @@ describe('AppComponent destination arrival', () => {
   let watchOptions: Map<Element, IntersectionObserverInit>;
   let teleport: (() => void) | null;
   let rects: Map<Element, DOMRect>;
+  let loop: jasmine.SpyObj<Pick<ScrollLoopService, 'setAnchors' | 'update' | 'wrapOffset'>>;
 
-  function build(options: { reducedMotion?: boolean } = {}): ComponentFixture<AppComponent> {
+  function build(
+    options: { reducedMotion?: boolean; realTemplate?: boolean } = {},
+  ): ComponentFixture<AppComponent> {
     watchers = new Map();
     watchOptions = new Map();
     teleport = null;
     rects = new Map();
+    loop = jasmine.createSpyObj('ScrollLoopService', ['setAnchors', 'update', 'wrapOffset']);
+    loop.wrapOffset.and.returnValue(null);
     TestBed.configureTestingModule({
       imports: [AppComponent],
       providers: [
-        { provide: ThemeService, useValue: {} },
-        {
-          provide: ScrollLoopService,
-          useValue: {
-            setAnchors: () => undefined,
-            update: () => undefined,
-            wrapOffset: () => null,
-          },
-        },
+        { provide: ThemeService, useValue: { auroraPalette: () => ({}) } },
+        { provide: ScrollLoopService, useValue: loop },
         {
           provide: MotionSettingsService,
           useValue: {
@@ -77,8 +76,14 @@ describe('AppComponent destination arrival', () => {
         },
       ],
     });
-    TestBed.overrideTemplate(AppComponent, SECTIONS);
-    TestBed.overrideComponent(AppComponent, { set: { imports: [] } });
+    if (!options.realTemplate) {
+      TestBed.overrideTemplate(AppComponent, SECTIONS);
+    }
+    // No child is mounted either way: with the real template their tags stay
+    // as unknown elements.
+    TestBed.overrideComponent(AppComponent, {
+      set: { imports: [], schemas: [CUSTOM_ELEMENTS_SCHEMA] },
+    });
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     return fixture;
@@ -211,5 +216,83 @@ describe('AppComponent destination arrival', () => {
 
     expect(watchers.size).toBe(0);
     expect(teleport).toBeNull();
+  });
+
+  // The shell's sections are written by hand, one component each, so nothing
+  // but this ties their ids and order to the registry the nav and the
+  // constellation are built from.
+  it('writes one section per destination, in the registry’s order, then the Home clone', () => {
+    const fixture = build({ realTemplate: true });
+    const sections = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('main > section'),
+    );
+    const clone = sections.pop()!;
+
+    expect(sections.map((section) => section.id)).toEqual(DESTINATIONS.map((d) => d.id));
+    expect(clone.classList.contains('dest-clone')).toBeTrue();
+    expect(clone.id).toBe('');
+    // Every one of them, clone included, is an anchor the loop is given.
+    expect(loop.setAnchors.calls.mostRecent().args[0].length).toBe(DESTINATIONS.length + 1);
+  });
+
+  describe('feeding the loop', () => {
+    it('hands it every section’s offset, the clone’s last, and the scroll position', () => {
+      const fixture = build();
+      const offsets = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.dest'),
+      ).map((el) => el.offsetTop);
+
+      expect(loop.setAnchors).toHaveBeenCalledOnceWith(offsets);
+      expect(loop.update).toHaveBeenCalledOnceWith(window.scrollY, window.innerHeight);
+    });
+
+    it('reports each scroll, and jumps back by a cycle when the loop says the seam is reached', () => {
+      build();
+      const scrollTo = spyOn(window, 'scrollTo');
+      loop.update.calls.reset();
+
+      window.dispatchEvent(new Event('scroll'));
+      expect(scrollTo).not.toHaveBeenCalled();
+      expect(loop.update).toHaveBeenCalledTimes(1);
+
+      loop.wrapOffset.and.returnValue(30);
+      window.dispatchEvent(new Event('scroll'));
+      expect(scrollTo).toHaveBeenCalledOnceWith(0, 30);
+      expect(loop.update).toHaveBeenCalledTimes(2);
+    });
+
+    it('measures again when the window is resized', () => {
+      build();
+      loop.setAnchors.calls.reset();
+      loop.update.calls.reset();
+
+      window.dispatchEvent(new Event('resize'));
+
+      expect(loop.setAnchors).toHaveBeenCalledTimes(1);
+      expect(loop.update).toHaveBeenCalledOnceWith(window.scrollY, window.innerHeight);
+    });
+
+    it('stops listening once destroyed', () => {
+      const fixture = build();
+      fixture.destroy();
+      loop.setAnchors.calls.reset();
+      loop.update.calls.reset();
+
+      window.dispatchEvent(new Event('scroll'));
+      window.dispatchEvent(new Event('resize'));
+
+      expect(loop.setAnchors).not.toHaveBeenCalled();
+      expect(loop.update).not.toHaveBeenCalled();
+    });
+
+    it('stops watching the page for reflows once destroyed', () => {
+      const disconnect = spyOn(ResizeObserver.prototype, 'disconnect').and.callThrough();
+      const fixture = build();
+      expect(disconnect).not.toHaveBeenCalled();
+
+      fixture.destroy();
+
+      expect(disconnect).toHaveBeenCalled();
+    });
   });
 });

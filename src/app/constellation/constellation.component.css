@@ -4,6 +4,9 @@
   display: block;
 
 
+  /* These colours, and the dark-mode set below, are repeated in
+     starMapPalette() (core/star-map-palette.ts) as core, line and halo; its
+     halo alphas differ on purpose. Change them together. */
   --c-star: #262b36;
   --c-line: rgba(38, 43, 54, 0.38);
   --c-glow: rgba(70, 80, 120, 0.28);
@@ -100,7 +103,8 @@
     top: 38%;
     left: 62%;
     width: clamp(150px, 48vw, 220px);
-    /* Already the strength --figure-opacity dims to, and held at Home too. */
+    /* Already the strength --figure-opacity dims to (OPACITY_AWAY_FROM_HOME in
+       morph-driver.ts), and held at Home too. */
     opacity: 0.55;
   }
 }

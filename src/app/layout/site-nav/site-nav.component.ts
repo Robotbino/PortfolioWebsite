@@ -85,8 +85,9 @@ export class SiteNavComponent implements AfterViewInit, OnDestroy {
   @ViewChild('menuTrigger') private menuTrigger?: ElementRef<HTMLButtonElement>;
   @ViewChild('mobileOverlay') private mobileOverlay?: ElementRef<HTMLElement>;
 
-  private unsub: (() => void) | null = null;
-  private lastDistance = -1;
+  private tickRelease: (() => void) | null = null;
+  /** The mute and the scrim as last written, so a frame that changes neither writes nothing. */
+  private lastMute = -1;
   private lastScrim = -1;
   // The travel-fade only runs where its escape hatch exists. ADR-0005 makes
   // operability a condition of the mute: "the nav un-mutes on :hover or
@@ -94,7 +95,7 @@ export class SiteNavComponent implements AfterViewInit, OnDestroy {
   // operable baseline", upholding CONTEXT.md's Wayfinding rule. On a hover-less
   // viewport wider than the hamburger breakpoint (a tablet in landscape) there is
   // neither hover nor focus to trigger it, and no hamburger either — so the links
-  // sat at opacity 0.12 with no way back. Same shape as the reduced-motion gate
+  // would sit at opacity 0.12 with no way back. Same shape as the reduced-motion gate
   // the ADR already specifies: when the declutter can't be undone, don't apply it.
   // Read live rather than snapshotted at init, so docking a mouse or flipping
   // the OS reduced-motion switch takes effect without a reload. A signal read
@@ -123,7 +124,7 @@ export class SiteNavComponent implements AfterViewInit, OnDestroy {
     this.collectLinks();
     this.observeProjects();
 
-    this.unsub = this.pulse.onTick(() => {
+    this.tickRelease = this.pulse.onTick(() => {
       this.updateActiveLink();
       // Legibility, not motion: the scrim behind the bar runs on every device,
       // including touch and reduced-motion, where the travel FADE is suppressed.
@@ -133,7 +134,7 @@ export class SiteNavComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.unsub?.();
+    this.tickRelease?.();
     this.projectsRelease?.();
     this.releaseMenuLock();
   }
@@ -225,9 +226,8 @@ export class SiteNavComponent implements AfterViewInit, OnDestroy {
   /**
    * Watch the one sub-anchor the loop can't see. Root shrunk to a line at the
    * viewport middle (`-50%` top and bottom) means `#projects` "intersects"
-   * exactly while its section sits under the midpoint — the same line the old
-   * probe used. The callback just flips a flag; the pulse tick applies it, so
-   * the two never fight.
+   * exactly while its section sits under the midpoint. The callback just flips
+   * a flag; the pulse tick applies it, so the two never fight.
    */
   private observeProjects(): void {
     const projects = document.getElementById('projects');
@@ -306,10 +306,10 @@ export class SiteNavComponent implements AfterViewInit, OnDestroy {
 
     // A frame that moved the value by less than a thousandth would write a
     // string the browser parses to the same number — skip the style write.
-    if (Math.abs(value - this.lastDistance) <= 0.001) {
+    if (Math.abs(value - this.lastMute) <= 0.001) {
       return;
     }
-    this.lastDistance = value;
+    this.lastMute = value;
 
     const style = this.el.nativeElement.style;
     if (this.muteAllowed) {

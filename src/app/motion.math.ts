@@ -1,8 +1,7 @@
 /**
- * Pure motion math shared across the app's rAF systems (the Work showcase sweep,
- * the certifications hover preview). Kept DOM-free — like scroll-loop.math and
- * constellation-morph — so the ticks that use it stay thin write-only shells and
- * the numbers are unit-testable without a browser.
+ * Pure motion math shared by the app's per-frame loops. Kept DOM-free — like
+ * scroll-loop.math and constellation-morph — so the ticks that use it stay thin
+ * and the numbers are unit-testable without a browser.
  */
 
 /**

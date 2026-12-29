@@ -113,7 +113,8 @@
   /* The SVG dims its cluster to .55 on phones; dimming the whole canvas
      takes the field down with the figure. StarMapComponent reads this
      breakpoint (STAGE_DIMMED), so the figure is not dimmed a second time
-     away from Home. */
+     away from Home. The same 600px is its COMPACT_MAX_WIDTH, and .55 is
+     OPACITY_AWAY_FROM_HOME in constellation/morph-driver.ts. */
   .stage {
     opacity: 0.55;
   }

@@ -1,6 +1,6 @@
 # Star-map wayfinding as the unifying concept
 
-**Status:** accepted (2026-06-19)
+**Status:** accepted (2026-06-19), revised by [ADR-0003](0003-looping-scroll-real-constellations.md)
 
 ## Context
 

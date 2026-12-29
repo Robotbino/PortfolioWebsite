@@ -36,13 +36,11 @@ export class AboutComponent implements AfterViewInit, OnDestroy {
       return;
     }
     // Fire when a ledger NUMERAL crosses the viewport's vertical middle: the
-    // negative top/bottom margins collapse the observer root to a 1px line at
-    // centre. The numeral takes the accent, and its icon follows through a
-    // sibling selector in the stylesheet. (The refs were named `cardIcon` after
-    // the card design the editorial rebuild deleted, which read as though the
-    // icon itself were observed.) Toggling the class (not (un)observing)
-    // re-arms it on each crossing. The seam runs the callback outside Angular,
-    // so the toggle never trips change detection.
+    // negative top/bottom margins collapse the observer root to a zero-height
+    // line at centre. The numeral takes the accent, and its icon follows
+    // through a sibling selector in the stylesheet. Toggling the class (not
+    // (un)observing) re-arms it on each crossing. The seam runs the callback
+    // outside Angular, so the toggle never trips change detection.
     //
     // The portrait rides the same observer rather than owning one: the class
     // lands on the image, and the stylesheet lights the rule above it through

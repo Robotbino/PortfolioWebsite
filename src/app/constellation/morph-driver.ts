@@ -1,11 +1,31 @@
+/** Where the morph is on one frame, and how to draw it. */
 export interface MorphFrame {
+  /** The loop position being drawn, 0…count: the scroll's position, eased. */
   rendered: number;
+  /** How fast the morph is moving, 0 at rest up to TRANSIT_MAX. Both drawings shrink and dim by it. */
   transit: number;
+  /** The figure being left and the one being approached. The same figure under reduced motion. */
   fromIndex: number;
   toIndex: number;
+  /** How far from one to the other, 0…1, as scrolled. The line layers cross-fade on this. */
   frac: number;
+  /** `frac` through the easing curve. The stars are placed on this. */
   eased: number;
 }
+
+/**
+ * How a frame's motion is drawn. Both drawings of the figure read these (the
+ * WebGL scene in star-map.scene.ts and the SVG in constellation.component.ts),
+ * so a visitor who is handed from one to the other sees the same movement.
+ */
+export const FIGURE_MOTION = {
+  /** Each star's idle orbit about its place, in radians a second: across, and up and down. */
+  driftRateX: 0.5,
+  driftRateY: 0.4,
+  /** Share of a star's size, and of the lines' ink, lost per unit of transit. */
+  transitShrink: 0.18,
+  transitLinkDim: 0.5,
+} as const;
 
 /** The loop starts at Home, so Home's figure is the first. */
 const HOME_INDEX = 0;
@@ -37,40 +57,59 @@ export function figureOpacity(frame: Pick<MorphFrame, 'fromIndex' | 'toIndex' | 
 const easeInOutQuart = (t: number): number =>
   t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
 
+/** `x` brought into 0…count, for a loop of `count` destinations. */
+const wrap = (x: number, count: number): number => ((x % count) + count) % count;
+
+/** Share of the distance still to go that one call closes. */
+const STEP_SHARE = 0.12;
+/** Transit is the step size, smoothed by this share a call, times a gain, up to a ceiling. */
+const SPEED_SMOOTHING = 0.2;
+const TRANSIT_GAIN = 6;
+const TRANSIT_MAX = 0.75;
+/** Closer to a figure than this counts as on it, so a resting figure is drawn exactly. */
+const AT_REST = 1e-4;
+
+/**
+ * Eases the drawn position toward the scrolled one, the short way round the
+ * loop, and reports each frame as a MorphFrame.
+ *
+ * `advance` is called once per animation frame and each call closes a fixed
+ * share of the remaining distance. There is no elapsed time in it, so the
+ * morph's speed is tied to the frame rate it is called at.
+ */
 export class MorphDriver {
   private rendered = 0;
   private smoothedVel = 0;
 
   advance(target: number, count: number, reduceMotion: boolean): MorphFrame {
-    let transit = 0;
-
     if (reduceMotion) {
-      this.rendered = ((target % count) + count) % count;
-    } else {
-      let delta = target - this.rendered;
-      delta -= count * Math.round(delta / count);
-      const step = delta * 0.12;
-      this.rendered = (((this.rendered + step) % count) + count) % count;
-
-      this.smoothedVel += (Math.abs(step) - this.smoothedVel) * 0.2;
-      transit = Math.min(0.75, this.smoothedVel * 6);
+      // No easing and no in-between: straight to the nearest whole figure.
+      this.rendered = wrap(target, count);
+      const index = Math.round(this.rendered) % count;
+      return {
+        rendered: this.rendered,
+        transit: 0,
+        fromIndex: index,
+        toIndex: index,
+        frac: 0,
+        eased: 0,
+      };
     }
 
-    const base = this.rendered;
-    let fromIndex: number;
-    let toIndex: number;
-    let frac: number;
+    let delta = target - this.rendered;
+    // The short way round: from just before the seam to just after it is a
+    // small step forward, not a whole loop back.
+    delta -= count * Math.round(delta / count);
+    const step = delta * STEP_SHARE;
+    this.rendered = wrap(this.rendered + step, count);
 
-    if (reduceMotion) {
-      fromIndex = toIndex = Math.round(base) % count;
-      frac = 0;
-    } else {
-      fromIndex = Math.floor(base);
-      toIndex = (fromIndex + 1) % count;
-      frac = base - fromIndex;
-    }
+    this.smoothedVel += (Math.abs(step) - this.smoothedVel) * SPEED_SMOOTHING;
+    const transit = Math.min(TRANSIT_MAX, this.smoothedVel * TRANSIT_GAIN);
 
-    const eased = frac < 1e-4 ? 0 : easeInOutQuart(frac);
+    const fromIndex = Math.floor(this.rendered);
+    const toIndex = (fromIndex + 1) % count;
+    const frac = this.rendered - fromIndex;
+    const eased = frac < AT_REST ? 0 : easeInOutQuart(frac);
 
     return { rendered: this.rendered, transit, fromIndex, toIndex, frac, eased };
   }

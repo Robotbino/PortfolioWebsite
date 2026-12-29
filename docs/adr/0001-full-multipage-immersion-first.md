@@ -1,6 +1,6 @@
 # Full multipage routing, immersion-first
 
-**Status:** accepted (2026-06-19)
+**Status:** accepted (2026-06-19), superseded by [ADR-0003](0003-looping-scroll-real-constellations.md)
 
 ## Context
 

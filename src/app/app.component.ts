@@ -54,14 +54,12 @@ export class AppComponent implements AfterViewInit, OnDestroy {
 
   @ViewChildren('dest') private dests!: QueryList<ElementRef<HTMLElement>>;
 
-  private reduce = false;
-  private ro?: ResizeObserver;
   // innerHeight is a layout-flushing read that only changes on resize, so it is
   // cached here rather than read by update() on every scroll event.
   private viewportHeight = 0;
-  private revealReleases: (() => void)[] = [];
   /** The destinations the scroll reveal hides until they arrive. */
   private arriving: HTMLElement[] = [];
+  /** Everything this component listens to or observes, as functions that let go of it. */
   private teardown: (() => void)[] = [];
   private measureFrame = 0;
 
@@ -75,24 +73,27 @@ export class AppComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    this.reduce = this.motion.reducedMotion();
-    this.viewportHeight = window.innerHeight;
-    this.measure();
-    this.update();
+    this.remeasure();
+    this.listenForScrollAndResize();
+    this.remeasureOnReflow();
+    // Fail-open: a destination is only hidden once this has armed the reveal.
+    if (!this.motion.reducedMotion()) {
+      this.revealOnArrival();
+    }
+  }
 
-    // Scroll and resize are the app's hottest events and neither needs change
-    // detection: the loop is a plain service the out-of-zone rAF consumers read
-    // with a non-reactive `position()`, and the seam wrap is a scrollTo. A
-    // @HostListener would tick the zone on every scroll event, so these are
-    // registered by hand outside it — as FramePulseService and InViewportService
-    // are.
+  /**
+   * Scroll and resize are the app's hottest events and neither needs change
+   * detection: the loop is a plain service the out-of-zone rAF consumers read
+   * with a non-reactive `position()`, and the seam wrap is a scrollTo. A
+   * @HostListener would tick the zone on every scroll event, so these are
+   * registered by hand outside it — as FramePulseService and InViewportService
+   * are.
+   */
+  private listenForScrollAndResize(): void {
     this.zone.runOutsideAngular(() => {
       const onScroll = () => this.onScroll();
-      const onResize = () => {
-        this.viewportHeight = window.innerHeight;
-        this.measure();
-        this.update();
-      };
+      const onResize = () => this.remeasure();
       // passive: this listener never calls preventDefault, so let the browser
       // scroll without waiting on it.
       window.addEventListener('scroll', onScroll, { passive: true });
@@ -101,52 +102,62 @@ export class AppComponent implements AfterViewInit, OnDestroy {
         () => window.removeEventListener('scroll', onScroll),
         () => window.removeEventListener('resize', onResize),
       );
-
-      // Section heights shift as lazy images load, so re-measure on any reflow.
-      // Coalesced to one frame: measure() writes nothing itself, but the Work
-      // showcase's own measure sets `viewport.style.height`, which can retrigger
-      // this observer — without the guard the two can chase each other.
-      this.ro = new ResizeObserver(() => this.scheduleMeasure());
-      this.ro.observe(document.body);
     });
+  }
 
-    // Reveal each destination as it enters (fail-open: only hidden once JS arms it).
-    if (!this.reduce) {
-      this.dests.forEach((d) => {
-        // Skip anything pre-revealed (real Home + its clone): both are loop
-        // anchors that must always match, so a fast scroll can't catch them
-        // mid-reveal. Only the four content destinations get the scroll-reveal.
-        const el = d.nativeElement;
-        if (!el.classList.contains('is-visible')) {
-          this.arriving.push(el);
-          this.revealReleases.push(
-            // Measured against the viewport, not the section: a ratio threshold
-            // can never be met by a section taller than the viewport divided by
-            // it (Work is ~7 viewports, so it never shows 15% of itself), and
-            // that section would stay hidden. Trimming the viewport's foot by
-            // 15% reveals a section once it is properly in view, not when its
-            // first pixel enters.
-            this.inView.observe(el, { threshold: 0, rootMargin: '0px 0px -15% 0px' }, (visible) => {
-              // The first report arrives as soon as the section is observed;
-              // re-anchoring on a report that changes nothing would nudge a
-              // section that is still settling.
-              if (visible === el.classList.contains('is-visible')) {
-                return;
-              }
-              // Anchor the arrival scale on the edge crossing the viewport, so
-              // the edge seen first holds still. A tall section (Work is ~7
-              // viewports) then never lurches, and nothing at that edge travels
-              // to stack with the blocks' own rise, which is why ADR-0013
-              // rejected a destination-level translate. Exits are anchored the
-              // same way, so a section that reverses mid-fade keeps its anchor.
-              this.anchorArrivals([el]);
-              el.classList.toggle('is-visible', visible);
-            }),
-          );
-        }
-      });
-      document.body.classList.add('reveal-ready');
+  /**
+   * Section heights shift as lazy images load, so re-measure on any reflow.
+   * Coalesced to one frame: measure() writes nothing itself, but the Work
+   * showcase's own measure sets `viewport.style.height`, which can retrigger
+   * this observer — without the guard the two can chase each other.
+   */
+  private remeasureOnReflow(): void {
+    this.zone.runOutsideAngular(() => {
+      const observer = new ResizeObserver(() => this.scheduleMeasure());
+      observer.observe(document.body);
+      this.teardown.push(() => observer.disconnect());
+    });
+  }
+
+  /** Hide the content destinations and reveal each as it enters the viewport. */
+  private revealOnArrival(): void {
+    // Skip anything pre-revealed (real Home + its clone): both are loop
+    // anchors that must always match, so a fast scroll can't catch them
+    // mid-reveal. Only the four content destinations get the scroll-reveal.
+    this.arriving = this.dests
+      .map((d) => d.nativeElement)
+      .filter((el) => !el.classList.contains('is-visible'));
+    for (const el of this.arriving) {
+      this.teardown.push(
+        // Measured against the viewport, not the section: a ratio threshold
+        // can never be met by a section taller than the viewport divided by
+        // it (Work is ~7 viewports, so it never shows 15% of itself), and
+        // that section would stay hidden. Trimming the viewport's foot by
+        // 15% reveals a section once it is properly in view, not when its
+        // first pixel enters.
+        this.inView.observe(el, { threshold: 0, rootMargin: '0px 0px -15% 0px' }, (visible) =>
+          this.onArrivalChange(el, visible),
+        ),
+      );
     }
+    document.body.classList.add('reveal-ready');
+  }
+
+  private onArrivalChange(el: HTMLElement, visible: boolean): void {
+    // The first report arrives as soon as the section is observed;
+    // re-anchoring on a report that changes nothing would nudge a section
+    // that is still settling.
+    if (visible === el.classList.contains('is-visible')) {
+      return;
+    }
+    // Anchor the arrival scale on the edge crossing the viewport, so the edge
+    // seen first holds still. A tall section (Work is ~7 viewports) then never
+    // lurches, and nothing at that edge travels to stack with the blocks' own
+    // rise, which is why ADR-0013 rejected a destination-level translate.
+    // Exits are anchored the same way, so a section that reverses mid-fade
+    // keeps its anchor.
+    this.anchorArrivals([el]);
+    el.classList.toggle('is-visible', visible);
   }
 
   /** Point each section's arrival scale at its part level with the top of the viewport. */
@@ -181,13 +192,19 @@ export class AppComponent implements AfterViewInit, OnDestroy {
     }
     this.measureFrame = requestAnimationFrame(() => {
       this.measureFrame = 0;
-      // Refreshed here too, not just on `resize`: mobile browser chrome
-      // collapsing changes innerHeight, and this coalesced reflow pass is the
-      // one place that is cheap enough to re-read it outside a resize event.
-      this.viewportHeight = window.innerHeight;
-      this.measure();
-      this.update();
+      // The viewport height is re-read here too, not just on `resize`: mobile
+      // browser chrome collapsing changes innerHeight, and this coalesced
+      // reflow pass is the one place cheap enough to re-read it outside a
+      // resize event.
+      this.remeasure();
     });
+  }
+
+  /** Read the viewport and the section offsets again, then tell the loop where the reader is. */
+  private remeasure(): void {
+    this.viewportHeight = window.innerHeight;
+    this.measure();
+    this.update();
   }
 
   private measure(): void {
@@ -217,8 +234,6 @@ export class AppComponent implements AfterViewInit, OnDestroy {
     if (this.measureFrame !== 0) {
       cancelAnimationFrame(this.measureFrame);
     }
-    this.ro?.disconnect();
     this.teardown.forEach((off) => off());
-    this.revealReleases.forEach((release) => release());
   }
 }

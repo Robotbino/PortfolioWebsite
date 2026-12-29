@@ -10,10 +10,10 @@ export class FramePulseService implements OnDestroy {
 
   constructor() {
     // A hidden tab parks rAF anyway, but two things still need handling: stop the
-    // loop deterministically (don't lean on the browser), and — the real defect —
-    // reset the clock on return so the first tick back isn't handed the whole
-    // hidden gap as `dt` and made to lurch. Registered outside Angular so a tab
-    // switch never trips change detection.
+    // loop deterministically (don't lean on the browser), and reset the clock on
+    // return so the first tick back isn't handed the whole hidden gap as `dt`
+    // and made to lurch. Registered outside Angular so a tab switch never trips
+    // change detection.
     this.zone.runOutsideAngular(() => {
       document.addEventListener('visibilitychange', this.onVisibilityChange);
     });
@@ -73,10 +73,10 @@ export class FramePulseService implements OnDestroy {
     this.subs.forEach((fn) => fn(now, dt));
 
     // Re-arm only if anyone is still listening. A subscriber that releases from
-    // INSIDE its own tick (the certifications spotlight does exactly this) runs
-    // stop() while `rafId` still holds the id of the frame that is currently
-    // executing — cancelling that is a no-op — so an unconditional re-arm here
-    // left an empty loop running for the life of the page.
+    // INSIDE its own tick (the certifications hover preview does exactly this)
+    // runs stop() while `rafId` still holds the id of the frame that is
+    // currently executing — cancelling that is a no-op — so an unconditional
+    // re-arm here would leave an empty loop running for the life of the page.
     if (this.subs.size === 0) {
       this.rafId = 0;
       this.lastTime = 0;

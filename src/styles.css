@@ -1,27 +1,29 @@
 /* ============================================
-   NOHEMI — primary typeface (self-hosted)
-   Geometric display sans. Drives every headline, label and body run. Instrument
-   Serif (loaded in index.html) survives only as the italic accent — see
-   --font-family-accent.
+   NOHEMI — the display typeface (self-hosted)
+   Geometric display sans, for large type only: the headings and the other
+   display-scale runs listed in the :root typography note. Body copy and labels
+   are Atkinson Hyperlegible and the italic accent is Instrument Serif, both
+   declared below.
 
    WOFF2, not WOFF: same glyph data, brotli instead of zlib, ~28% smaller across
    the ladder (250 kB → 179 kB). Support is universal for anything that can run
    this site.
 
-   Eight weights, not nine: 800 (ExtraBold) had no consumer in any stylesheet, so
-   the face and its --font-weight-extrabold token are gone. If a design ever wants
-   800, re-add both together — a token without a face silently falls back to a
+   Eight weights, not nine: no stylesheet uses 800 (ExtraBold), so there is no
+   face for it and no --font-weight-extrabold token. A design that wants 800
+   adds both together — a token without a face silently falls back to a
    synthesised weight.
 
    URLs are root-absolute (/assets/...), matching how work-data.ts and
    certifications-data.ts reference their images. This is load-bearing, not
    cosmetic: a build-relative url() gets processed by the CSS pipeline and
-   re-emitted into media/ under a content hash, which meant the fonts shipped
-   TWICE (hashed in media/ for the CSS, unhashed via the assets glob) and made
-   the preload below unmatchable — it would fetch a third copy the CSS never
-   uses. Root-absolute URLs are left alone by the build, so the glob copy is the
-   single source and the preload hrefs can be written by hand. The cost is no
-   content hash on fonts; they are immutable, so a change needs a new filename.
+   re-emitted into media/ under a content hash, so the fonts would ship TWICE
+   (hashed in media/ for the CSS, unhashed via the assets glob) and a
+   hand-written preload in index.html could only name the unhashed copy, a
+   download the CSS never uses. Root-absolute URLs are left alone by the build,
+   so the glob copy is the single source and the preload hrefs can be written
+   by hand. The cost is no content hash on fonts; they are immutable, so a
+   change needs a new filename.
 
    font-display:swap keeps the hero painting immediately; index.html preloads the
    weights the headline paints with (ExtraLight on desktop, Thin on phones, Black
@@ -40,33 +42,33 @@
 /* ============================================
    INSTRUMENT SERIF — the italic accent (self-hosted)
    The lone editorial serif: the hero's "I'm" and the About credo, and nothing
-   else. Self-hosted rather than fetched from Google Fonts: that cost a
-   render-blocking cross-origin stylesheet and two DNS+TLS handshakes on the
-   critical path for two rendered strings, and pulled the roman as well as the
-   italic when every consumer hard-sets font-style: italic. Dropping it also
-   removes the last third-party origin, which is what lets the CSP name no
-   external host at all. Same root-absolute URL rule as above: the build must
-   leave this path alone.
+   else. Self-hosted rather than fetched from Google Fonts: the hosted version
+   costs a render-blocking cross-origin stylesheet and two DNS+TLS handshakes
+   on the critical path for two rendered strings, and serves the roman as well
+   as the italic when every consumer hard-sets font-style: italic. Self-hosting
+   also leaves the site with no third-party font origin, which is what lets the
+   CSP name no external host at all. Same root-absolute URL rule as above: the
+   build must leave this path alone.
 
-   Latin subset only, matching what the Google stylesheet served this site.
+   Latin subset only.
    ============================================ */
 @font-face { font-family: 'Instrument Serif'; src: url('/assets/fonts/InstrumentSerif-Italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
 
 /* ============================================
    ATKINSON HYPERLEGIBLE — the utility voice (self-hosted)
    Body, metadata, labels, nav and controls: everything Nohemi does not set.
-   It arrived from Google Fonts until the CSP was locked to `font-src 'self'`,
-   which would have blocked it outright — and this is the face that carries most
-   of the words on the page, so the fallback was not a cosmetic one.
+   Self-hosted because the CSP is locked to `font-src 'self'`, which blocks a
+   hosted copy outright — and this is the face that carries most of the words
+   on the page, so falling back to a system font would not be cosmetic.
 
    Ships 400 and 700 ONLY, by design. CSS font matching resolves the in-between
    tokens deterministically — --font-weight-medium (500) renders 400 and
    --font-weight-semibold (600) renders 700 — with no synthetic weights made.
    The call sites that care say 400/700 outright; see the notes in
-   landingpage.component.css. The display ladder is unaffected: Nohemi still
-   carries all eight weights.
+   landingpage.component.css. The display ladder is unaffected: Nohemi carries
+   all eight weights.
 
-   Latin subset only, matching what the Google stylesheet served this site.
+   Latin subset only.
    Same root-absolute URL rule as above: the build must leave these paths alone.
    ============================================ */
 @font-face { font-family: 'Atkinson Hyperlegible'; src: url('/assets/fonts/AtkinsonHyperlegible-Regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
@@ -88,8 +90,8 @@
      it is an h1–h6 (which the global heading rule below covers). The one
      non-heading offender, .hero-eyebrow, declares it in landingpage.component.css.
 
-     Atkinson has no 400<w<700 faces — see the note in index.html for how the
-     medium/semibold tokens resolve against it. */
+     Atkinson has no 400<w<700 faces — see the note on its @font-face block
+     above for how the medium/semibold tokens resolve against it. */
   --font-family: 'Atkinson Hyperlegible', -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   --font-family-display: 'Nohemi', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-family-accent: 'Instrument Serif', Georgia, 'Times New Roman', serif;
@@ -119,17 +121,15 @@
 
   /* 5xl is the exception, and fluid on its own merits: its single consumer is
      the About ledger's poster numeral — one digit, no wrap risk, no horizontal
-     reach — so it can scale with the viewport rather than stepping. The 3rem
-     minimum is exactly the value its old ≤768 override set, so phones are
-     unchanged and the step is gone. */
+     reach — so it can scale with the viewport rather than stepping. */
   --font-size-5xl: clamp(3rem, 1.5rem + 4vw, 5rem);
 
-  /* Hero eyebrow ("Hello, I'm"). Deliberately reduced — pairing it against the
-     unchanged hero name widens the headline:eyebrow ratio from 1.88 to 2.50 at
-     desktop, so the name dominates by contrast rather than by growing into the
-     star map. (There is no matching --font-size-display: the hero name runs two
-     different curves, desktop and ≤768, both tuned for constellation clearance,
-     and one clamp can't express that. It stays hero-local.) */
+  /* Hero eyebrow ("Hello, I'm"). Deliberately small — against the hero name the
+     headline:eyebrow ratio is 2.50 at desktop (7.5rem over 3rem), so the name
+     dominates by contrast rather than by growing into the star map. (There is
+     no matching --font-size-display: the hero name runs two different curves,
+     desktop and ≤768, both tuned for constellation clearance, and one clamp
+     can't express that. It stays hero-local.) */
   --font-size-display-sm: clamp(1.6rem, 0.8rem + 3.1vw, 3rem);
 
   /* Full Nohemi weight ladder — the contrast engine of the system. */
@@ -140,9 +140,9 @@
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
-  /* No 800: see the @font-face block — the face was dropped for want of a
-     consumer, so the token goes with it rather than resolving to a synthesised
-     weight. Re-add both together if a design needs it. */
+  /* No 800: Nohemi ships no ExtraBold face (see the @font-face block), and a
+     token without one would resolve to a synthesised weight. Add both together
+     if a design needs it. */
   --font-weight-black: 900;
 
   /* Tracking (letter-spacing) — explicit intent at every scale.
@@ -155,11 +155,9 @@
   --tracking-normal: 0;
   --tracking-wide: 0.08em;
   --tracking-wider: 0.18em;
-  /* The hero meta row's annotation tracking (landingpage.component.css) — its
-     only consumer, added by the Aug 29 poster rebuild. It was retired as
-     consumerless on a base that predated that file, and a three-way merge
-     cannot see a consumer in one file and a definition in another: the row
-     silently fell back to letter-spacing: normal on desktop. */
+  /* The hero meta row's annotation tracking. Its only consumer is in
+     landingpage.component.css, so it looks unused from here; without it that
+     row silently falls back to letter-spacing: normal. */
   --tracking-widest: 0.34em;
 
   --line-height-none: 0.92;
@@ -194,9 +192,9 @@
      stays legible on near-white; brighter on dark to pop off near-black.
      The light value carries small semibold text (verify links, the index
      numerals) and is the hero CTA's background under white text, so it has to
-     clear 4.5:1 on the page: #d9480f managed only 4.30:1. #c2410c is the same
-     burnt orange one step down, at 5.18:1 on white and 8.10:1 for the dark
-     value on #121212. */
+     clear 4.5:1 on the page. #c2410c is 5.18:1 on white, where the next
+     brighter burnt orange, #d9480f, is only 4.30:1; the dark value is 8.10:1
+     on #121212. */
   --color-accent-vivid: light-dark(#c2410c, #ff8c42);
   --color-accent-vivid-hover: light-dark(#b8380a, #ffa363);
   /* Hairline dividers, dark enough to register against the aurora's highlights. */
@@ -229,17 +227,15 @@
   --scrim-rgb: 255, 255, 255;
 
   /* Spacing Scale.
-     The six low rungs carry ~160 consumers between them and are load-bearing —
-     leave them alone. The top of the scale is where the range was missing:
-     3xl→4xl was only a 1.25× step, so there was no rung that meant "this is a
-     deliberate silence" as opposed to "this is a gap".
+     The six low rungs are used throughout and are load-bearing — leave them
+     alone. The top of the scale steps wide (3xl→4xl is 1.5×) so there is a
+     rung that means "this is a deliberate silence" as opposed to "this is a
+     gap".
 
-     --space-6xl was deleted. It had zero consumers, and its mobile override was
-     3rem — SMALLER than --space-3xl — so anything that had started using it
-     would have grown on desktop and collapsed on phones. Same reasoning that
-     retired --font-size-display and --font-weight-extrabold: a token with no
-     consumer is a promise nothing keeps. Re-add it with a consumer if a layout
-     ever wants that much air. */
+     There is no --space-6xl: nothing uses that much air, and a token with no
+     consumer is a promise nothing keeps (the same reason there is no
+     --font-size-display or --font-weight-extrabold). Add it with a consumer if
+     a layout ever wants it. */
   --space-xs: 0.25rem;
   --space-sm: 0.5rem;
   --space-md: 1rem;
@@ -293,14 +289,12 @@
 
   --max-width-content: 1400px;
   --max-width-text: 65ch;
-  /* Deliberately NOT a bare var(--space-5xl) any more. `.section` is used by all
-     four content destinations, each of which lives inside a min-height:100svh
-     .dest — so this value is paid twice per section against a fixed viewport
-     budget. Pinning it to 5xl meant raising that rung (6.5 → 8rem, above) would
-     have silently added ~48px to every section and pushed content toward the
-     fold on short laptops. The clamp scales with the viewport it is actually
-     spending, and is the same idiom About and Certifications already use for
-     their local padding-block. */
+  /* Deliberately NOT a bare var(--space-5xl). `.section` is used by all four
+     content destinations, each of which lives inside a min-height:100svh .dest
+     — so this value is paid twice per section against a fixed viewport budget,
+     and a flat 8rem would push content toward the fold on short laptops. The
+     clamp scales with the viewport it is actually spending, and is the same
+     idiom About and Certifications use for their local padding-block. */
   --section-spacing: clamp(var(--space-2xl), 8vh, var(--space-5xl));
 }
 
@@ -399,8 +393,8 @@ h4 { font-size: var(--font-size-xl); }
 
 p { line-height: var(--line-height-relaxed); }
 
-/* Editorial accent — the one survivor of the old serif identity. Apply to a word
-   or two for contrast against the geometric sans; never to whole headings. */
+/* Editorial accent — the site's one serif. Apply to a word or two for contrast
+   against the geometric sans; never to whole headings. */
 .accent,
 em.accent {
   font-family: var(--font-family-accent);
@@ -504,10 +498,9 @@ textarea:not([rows]) { min-height: 10em; }
 
 .section { padding-block: var(--section-spacing); }
 
-/* --font-size-5xl is absent here on purpose: it is a clamp now, and has already
-   interpolated to its 3rem minimum — the exact value this block used to set —
-   by the time this width applies. Restating it would reintroduce the step the
-   clamp exists to remove. The rest still need one. */
+/* --font-size-5xl is absent here on purpose: it is a clamp and scales on its
+   own, so an override here would put a step into it. The rest are fixed and
+   need one. */
 @media (max-width: 768px) {
   :root {
     --font-size-6xl: 3.5rem;
@@ -746,12 +739,12 @@ textarea:not([rows]) { min-height: 10em; }
       the spotlight's Close button lives inside that band.
    2. The whole nav must RECEDE. The dialog is `aria-modal="true"` and traps
       focus between its Verify and Close controls, which is a promise that
-      everything behind it is unavailable. An earlier revision kept the logo and
-      links clickable on purpose, but that made the promise false: pointer users
-      kept a working nav while screen-reader and keyboard users were told (and
-      by the trap, made) to have none. One contract, honoured for everyone —
-      Close / Esc / scrim are the only ways out. `visibility: hidden` also drops
-      the links from the tab order, which is what makes the trap truthful.
+      everything behind it is unavailable. Leaving the logo and links clickable
+      would make the promise false: pointer users would keep a working nav
+      while screen-reader and keyboard users are told (and by the trap, made)
+      to have none. One contract, honoured for everyone — Close / Esc / scrim
+      are the only ways out. `visibility: hidden` also drops the links from the
+      tab order, which is what makes the trap truthful.
 
    Lives here, not in site-nav.component.css, because it spans two components
    (same precedent as the .navigation-bar view-transition-name above).

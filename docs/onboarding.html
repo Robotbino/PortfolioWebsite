@@ -923,7 +923,7 @@ kbd {
     <a class="slink" data-tab="mod" href="#s-mod-destination">Add a new section</a>
   </div>
   <div class="sfoot">
-    Repo: <code>PorfolioWebsite</code><br>
+    Repo: <code>PortfolioWebsite</code><br>
     Glossary: <code>CONTEXT.md</code> · Decisions: <code>docs/adr/</code><br><br>
     <kbd>1</kbd>–<kbd>4</kbd> tabs · <kbd>/</kbd> search
   </div>
@@ -948,15 +948,18 @@ kbd {
     <h2><span class="n">01.2</span>Up and Running</h2>
     <p class="lead">Three commands and you're live:</p>
     <pre data-lang="shell" data-copy><code><span class="c-cmt"># clone and install</span>
-git clone https://github.com/Robotbino/PorfolioWebsite.git
-cd PorfolioWebsite
+git clone https://github.com/Robotbino/PortfolioWebsite.git
+cd PortfolioWebsite
 npm install
 
 <span class="c-cmt"># dev server with live reload → http://localhost:4200</span>
 npm start</code></pre>
     <p>You'll see the hero with a slowly drifting <b>Ursa Major</b> constellation over a warm aurora. Scroll down and the constellation smoothly reshapes into Orion (Experience), Leo (About), Corona Borealis (Certifications), then Cygnus (Contact). Keep scrolling past Contact and you'll land right back at Home — that's the loop.</p>
-    <pre data-lang="shell" data-copy><code><span class="c-cmt"># run the unit tests (Jasmine + Karma, opens Chrome)</span>
+    <pre data-lang="shell" data-copy><code><span class="c-cmt"># run the unit tests (Jasmine + Karma in headless Chrome; stays open and re-runs on save)</span>
 npm test
+
+<span class="c-cmt"># one run and exit, the way CI does it</span>
+npm test -- --watch=false
 
 <span class="c-cmt"># no Chrome installed? Karma honours CHROME_BIN — point it at Edge (PowerShell):</span>
 $env:CHROME_BIN = <span class="c-str">"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"</span>; npm test</code></pre>
@@ -968,9 +971,11 @@ $env:CHROME_BIN = <span class="c-str">"C:\Program Files (x86)\Microsoft\Edge\App
     <div class="tblwrap"><table>
       <tr><th>Command</th><th>What it does</th></tr>
       <tr><td><code>npm start</code></td><td><code>ng serve</code> — dev server on <code>http://localhost:4200</code>, HMR-style live reload</td></tr>
-      <tr><td><code>npm run build</code></td><td><code>ng build</code> — production bundle to <code>dist/professional-porfolio/browser/</code></td></tr>
+      <tr><td><code>npm run build</code></td><td><code>ng build</code>, then <code>scripts/gen-headers.mjs</code> — production bundle to <code>dist/professional-porfolio/browser/</code>, with the Content-Security-Policy written into its <code>_headers</code></td></tr>
       <tr><td><code>npm run watch</code></td><td>Development-config build that rebuilds on every file change</td></tr>
       <tr><td><code>npm test</code></td><td><code>ng test</code> — Karma + Jasmine, watches specs</td></tr>
+      <tr><td><code>npm run lint</code></td><td>ESLint over TypeScript and templates. CI fails on an error</td></tr>
+      <tr><td><code>npm run format:check</code></td><td>Prettier, check only (<code>npm run format</code> writes). CI fails on a difference</td></tr>
     </table></div>
     <pre data-lang="shell" data-copy><code><span class="c-cmt"># run a single spec file (example: the loop math)</span>
 npx ng test --include='**/scroll-loop.math.spec.ts'</code></pre>
@@ -980,7 +985,7 @@ npx ng test --include='**/scroll-loop.math.spec.ts'</code></pre>
     <h2><span class="n">01.4</span>Deployment</h2>
     <p>The site deploys to <b>Netlify</b>. The entire config is in <code>netlify.toml</code> at the repo root:</p>
     <pre data-lang="toml" data-copy><code>[build]
-command = "ng build --configuration production"
+command = "npm run build"
 publish = "dist/professional-porfolio/browser"
 
 [[redirects]]
@@ -995,7 +1000,7 @@ status = 200          <span class="c-cmt"># SPA fallback — every path serves t
     <p class="lead">These three files explain the decisions behind the code. Skim them first — they make everything else click:</p>
     <div class="cards">
       <div class="card"><h4>CONTEXT.md</h4><p>The glossary. The codebase uses its own vocabulary — <b>Cycle</b>, <b>Seam</b>, <b>Travel</b>, <b>Destination</b>, <b>Loop clone</b> — and this file defines each term.</p></div>
-      <div class="card"><h4>docs/adr/</h4><p>Fifteen Architecture Decision Records. Every "why is it built this way?" is answered in one of these short documents.</p></div>
+      <div class="card"><h4>docs/adr/</h4><p>The Architecture Decision Records. Every "why is it built this way?" is answered in one of these short documents.</p></div>
       <div class="card"><h4>src/app/destinations.ts</h4><p>The single source of truth for the five sections. Start reading here — almost everything else in the project derives from this file.</p></div>
     </div>
   </section>
@@ -1220,6 +1225,8 @@ netlify.toml                <span class="a">← prod build + SPA redirect</span>
       <tr><td><code>InViewportService</code></td><td>IntersectionObserver wrapper (section reveals, icon-at-centre glow, the <code>#projects</code> highlight, pausing a project slideshow off screen).</td></tr>
       <tr><td><code>HeroParallaxService</code></td><td>The one pointer source for depth: eases the pointer into <code>--parallax-x/-y</code> on the shared tick and writes the same value to both hero copies (and the SVG constellation when it is the fallback), faded out away from Home. <code>pointer()</code> exposes the eased value and the Home weight to the star map's camera. Fine pointer and motion allowed only.</td></tr>
       <tr><td><code>ScrollLockService</code></td><td>Shared scroll lock, held by the mobile menu and the certificate spotlight.</td></tr>
+      <tr><td><code>PageInertService</code></td><td>Makes everything outside an open overlay unreachable by Tab and by screen readers. <code>isolate(overlay)</code> → release fn. Held by the same two overlays as the scroll lock.</td></tr>
+      <tr><td><code>LocalClockService</code></td><td>The hero's local time as one signal, at minute precision. One owner because the hero is mounted twice (Home and its loop clone) and the two must never disagree.</td></tr>
       <tr><td><code>NavTransitionService</code></td><td>Long nav jumps: instant teleport wrapped in a View Transition; closes the cert spotlight on navigate; no-ops under reduced motion.</td></tr>
     </table></div>
   </section>
@@ -1292,10 +1299,14 @@ netlify.toml                <span class="a">← prod build + SPA redirect</span>
 {
   title:  <span class="c-str">'Exact Certificate Title'</span>,
   issuer: <span class="c-str">'Issuing Organisation'</span>,
+  issued: <span class="c-str">'March 2025'</span>,                    <span class="c-cmt">// as printed on the certificate, or null — never a guess</span>
   href:   <span class="c-str">'https://verify.example.com/…'</span>,  <span class="c-cmt">// the official verify URL</span>
   img:    <span class="c-str">'/assets/certs/my-cert.webp'</span>,    <span class="c-cmt">// scan for the spotlight — WebP, in src/assets/certs/</span>
   alt:    <span class="c-str">'Exact Certificate Title certificate from Issuer'</span>,
+  width:  1600,                            <span class="c-cmt">// the scan's own size in pixels —</span>
+  height: 1131,                            <span class="c-cmt">// measure the WebP, and update both with the image</span>
 },</code></pre>
+    <p>All eight fields are required by the <code>Certification</code> interface, so a missing one fails the build. Then add a stagger line for the new row to the <code>.certs-row.scroll-reveal:nth-child(n)</code> list in <code>certifications.component.css</code>: there is one line per certificate, and a row without one rises with no stagger.</p>
     <p>The scan is the largest asset a certificate adds, so convert it to WebP before committing (a screenshot at q82 drops from ~1.3&nbsp;MB to ~50&nbsp;kB with no visible loss). On a fine pointer the spotlight FLIP-morphs from a cursor-tethered preview; on touch that preview never mounts, so tapping the row opens the spotlight directly.</p>
   </section>
 
@@ -1362,15 +1373,15 @@ work: figure(<span class="c-str">'Orion'</span>, [
     <div class="tblwrap"><table>
       <tr><th>Token</th><th>Face</th><th>Job</th></tr>
       <tr><td><code>--font-family-display</code></td><td><b>Nohemi</b> — self-hosted <code>.woff2</code></td><td><b>Display only.</b> <code>h1</code>–<code>h6</code>, the hero eyebrow and statement lead, the logo, mobile nav links, poster numerals.</td></tr>
-      <tr><td><code>--font-family</code></td><td><b>Atkinson Hyperlegible</b> — Google Fonts</td><td><b>Utility / body.</b> Everything else: body copy, metadata, labels, nav, controls.</td></tr>
-      <tr><td><code>--font-family-accent</code></td><td><b>Instrument Serif</b> — Google Fonts</td><td><b>Accent.</b> A word or two of italic serif. Never a whole heading.</td></tr>
+      <tr><td><code>--font-family</code></td><td><b>Atkinson Hyperlegible</b> — self-hosted <code>.woff2</code></td><td><b>Utility / body.</b> Everything else: body copy, metadata, labels, nav, controls.</td></tr>
+      <tr><td><code>--font-family-accent</code></td><td><b>Instrument Serif</b> — self-hosted <code>.woff2</code></td><td><b>Accent.</b> A word or two of italic serif. Never a whole heading.</td></tr>
     </table></div>
     <ul>
       <li><b>Anything at display scale must say <code>--font-family-display</code> out loud</b> unless it's an <code>h1</code>–<code>h6</code> (the global heading rule in <code>styles.css</code> covers those). The one non-heading exception, <code>.hero-eyebrow</code>, declares it in <code>landingpage.component.css</code>.</li>
       <li><b>Atkinson ships 400 and 700 only.</b> CSS font matching resolves the in-between tokens deterministically — <code>--font-weight-medium</code> (500) renders 400, <code>--font-weight-semibold</code> (600) renders 700. No synthetic weights are made. Hero utility rules state <code>400</code>/<code>700</code> outright rather than asking for a face that isn't there; everything else snaps, which is stable and fine.</li>
       <li><b>The Nohemi ladder is untouched by that</b> — it still carries all eight weights (100–700, 900) and remains the contrast engine for display type.</li>
-      <li><b>One Google Fonts request, not two.</b> <code>css2?family=Atkinson…&amp;family=Instrument…</code> costs a single round trip on the connection the <code>preconnect</code>s already opened. If you add a face, extend that URL — don't add a second <code>&lt;link&gt;</code>.</li>
-      <li><b>Only two Nohemi weights are preloaded</b> (ExtraLight and Black — what the hero paints first). The preload <code>href</code>s must match the <code>@font-face</code> <code>src</code> in <code>styles.css</code> <em>byte for byte</em>, or the browser fetches a second copy and warns the preload went unused. Both sides are root-absolute for that reason.</li>
+      <li><b>All three faces are self-hosted.</b> Each is an <code>@font-face</code> in <code>styles.css</code> pointing at <code>/assets/fonts/</code>, and the Content-Security-Policy is <code>font-src 'self'</code>, so a font linked from another host would be blocked. To add a face, add the <code>.woff2</code> and its <code>@font-face</code>.</li>
+      <li><b>Only the Nohemi weights the hero paints first are preloaded</b>: Black everywhere, with ExtraLight above 768px and Thin at or below it, so a visitor fetches two. The <code>media</code> on each preload in <code>index.html</code> mirrors the breakpoint in <code>landingpage.component.css</code>. The preload <code>href</code>s must match the <code>@font-face</code> <code>src</code> in <code>styles.css</code> <em>byte for byte</em>, or the browser fetches a second copy and warns the preload went unused. Both sides are root-absolute for that reason.</li>
     </ul>
     <h3>Hero clearance — the rule behind the sizes</h3>
     <p>The constellation is <b>viewport-centred</b> (<code>top:50% left:50%</code>, a square <code>clamp(280px, 42vw, 520px)</code>; the WebGL star map reads the same box from a hidden element in <code>star-map.component.css</code>), so it runs straight through the middle of the hero frame — roughly x&nbsp;460–980 on a 1440px viewport. It is the design, not a backdrop. The hero therefore holds three lines it must not cross:</p>
@@ -1390,7 +1401,7 @@ work: figure(<span class="c-str">'Orion'</span>, [
 :root {
   color-scheme: light dark;                <span class="c-cmt">/* follows the OS with no class */</span>
   --color-background:  light-dark(#ffffff, #121212);
-  --color-accent-vivid: light-dark(#d9480f, #ff8c42);  <span class="c-cmt">/* the ONE non-monochrome hue */</span>
+  --color-accent-vivid: light-dark(#c2410c, #ff8c42);  <span class="c-cmt">/* the ONE non-monochrome hue */</span>
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);      <span class="c-cmt">/* the house easing curve */</span>
 }
 .light-mode { color-scheme: light; }       <span class="c-cmt">/* manual toggle only flips the scheme */</span>
@@ -1409,17 +1420,17 @@ work: figure(<span class="c-str">'Orion'</span>, [
 
   <section id="s-mod-destination">
     <h2><span class="n">04.7</span>Add a Whole New Section</h2>
-    <p class="lead">This is less common, but here's the full checklist. The registry keeps the nav and constellation in sync automatically — you only need to touch the shell template and the module by hand.</p>
+    <p class="lead">This is less common, but here's the full checklist. The registry keeps the nav and constellation in sync automatically — you only need to touch the shell template and its <code>imports</code> by hand.</p>
     <ol>
       <li><b><code>src/app/destinations.ts</code></b> — extend the <code>DestinationFigure</code> union and add the entry at its scroll position (order = array position):
       <pre data-lang="typescript" data-copy><code><span class="c-key">export type</span> DestinationFigure = <span class="c-str">'home'</span> | <span class="c-str">'work'</span> | <span class="c-str">'about'</span> | <span class="c-str">'certifications'</span> | <span class="c-str">'contact'</span> | <span class="c-str">'lab'</span>;
 
 { id: <span class="c-str">'dest-lab'</span>, label: <span class="c-str">'Lab'</span>, figure: <span class="c-str">'lab'</span> },</code></pre></li>
-      <li><b><code>constellation.figures.ts</code></b> — add a <code>lab:</code> figure to <code>byRoute</code> with exactly 8 stars, each with its distance in light-years and spectral class (the <code>destinations.spec.ts</code> guard fails the build-time tests if the key doesn't resolve).</li>
+      <li><b><code>constellation.figures.ts</code></b> — add a <code>lab:</code> figure to <code>byDestination</code> with exactly 8 stars, each with its distance in light-years and spectral class (the <code>destinations.spec.ts</code> guard fails the build-time tests if the key doesn't resolve).</li>
       <li><b><code>app.component.html</code></b> — add the section in scroll order, <em>before</em> the Home clone (the clone must stay last — it is the seam):
       <pre data-lang="html" data-copy><code>&lt;section #dest id="dest-lab" class="dest"&gt;&lt;app-lab&gt;&lt;/app-lab&gt;&lt;/section&gt;</code></pre></li>
       <li><b>Create the component</b> under <code>src/app/pages/lab/</code> as a standalone component, and add it to the <code>imports</code> array in <code>app.component.ts</code>. Write the section header inline in the editorial pattern every other section uses — a kicker (<code>aria-hidden</code> destination numeral + a short hairline rule) above a poster title in the Nohemi weight ladder; copy the markup from <code>about.component.html</code> and give it the next index (<code>06</code>). Put the section's copy in a <code>lab-data.ts</code>, matching the house pattern.</li>
-      <li><b>Verify:</b> <code>npm test</code> (registry + figure guards), then scroll a full loop in the browser — check the new morph both in and out, the nav underline, and the seam still wrapping invisibly.</li>
+      <li><b>Verify:</b> <code>npm test</code> (the registry and figure guards, plus the shell test that fails when <code>app.component.html</code> does not hold one section per destination in the registry's order), then scroll a full loop in the browser — check the new morph both in and out, the nav underline, and the seam still wrapping invisibly.</li>
     </ol>
     <div class="warn"><b>Leave the clone alone</b> The last <code>&lt;section&gt;</code> is a hidden copy of Home. It must stay last and look exactly like the real Home — the seamless loop depends on it being pixel-identical. See ADR-0004 for the reasoning.</div>
   </section>

@@ -14,9 +14,9 @@ import {
 import { ConstellationComponent } from '../constellation/constellation.component';
 import { interpolateConstellation } from '../constellation/constellation-morph';
 import { STAR_COUNT, order } from '../constellation/constellation.figures';
-import { MorphDriver, figureOpacity } from '../constellation/morph-driver';
+import { MorphDriver, MorphFrame, figureOpacity } from '../constellation/morph-driver';
 import { FramePulseService } from '../core/frame-pulse.service';
-import { HeroParallaxService } from '../core/hero-parallax.service';
+import { HeroParallaxService, HeroPointer } from '../core/hero-parallax.service';
 import { MotionSettingsService } from '../core/motion-settings.service';
 import { NavTransitionService } from '../core/nav-transition.service';
 import { StarMapPalette } from '../core/star-map-palette';
@@ -79,10 +79,12 @@ const SLOW_FRAME_MS = 22;
  */
 const CADENCE_FRAMES = 12;
 const SLOW_FACTOR = 1.3;
+/** What a device that failed the frame-time check once keeps of its pixel ratio and its field. */
+const DEGRADED_SHARE = 0.5;
 /** Narrow windows, matching the stylesheet's phone breakpoint, get the smaller field. */
 const COMPACT_MAX_WIDTH = 600;
 /** The stylesheet's phone breakpoint, below which it dims the whole stage. */
-const STAGE_DIMMED = '(max-width: 600px)';
+const STAGE_DIMMED = `(max-width: ${COMPACT_MAX_WIDTH}px)`;
 
 const STILL_POINTER = { x: 0, y: 0, homeWeight: 0 } as const;
 
@@ -301,33 +303,7 @@ export class StarMapComponent {
     }
     const sinceEntrance = now - this.entranceStart;
 
-    if (this.swingHeld) {
-      const distance = loopDistance(target, frame.rendered, count);
-      if (distance >= HOLD_RELEASE && !this.holdSized) {
-        // The first tick that sees where the jump lands. A single hop has no
-        // figures in between to whip through, so it swings like a scrolled one.
-        this.holdSized = true;
-        this.swingHeld = distance > 1 + HOLD_RELEASE;
-      }
-      if (this.swingHeld) {
-        if (distance >= HOLD_RELEASE) {
-          this.holdGrace = 0;
-        } else if (this.holdGrace > 0) {
-          this.holdGrace--;
-        } else {
-          this.swingHeld = false;
-        }
-      }
-    }
-    const curve = swingCurve(frame.frac);
-    this.swingGain = swingGainStep(
-      this.swingGain,
-      this.swingHeld,
-      curve,
-      this.lastSwing,
-      smoothingK(dt, SWING_EASE),
-    );
-    this.lastSwing = curve * this.swingGain;
+    this.stepSwing(target, frame, count, dt);
 
     const pointer = reduce ? STILL_POINTER : this.parallax.pointer();
     const settled =
@@ -346,41 +322,9 @@ export class StarMapComponent {
     if (!this.skipNext) {
       this.drawnPointerX = pointer.x;
       this.drawnPointerY = pointer.y;
-
-      const input = this.poseInput;
-      input.pointerX = pointer.x;
-      input.pointerY = pointer.y;
-      input.homeWeight = pointer.homeWeight;
-      input.frac = frame.frac;
-      input.swingDir = RIG.swingDir[frame.fromIndex % RIG.swingDir.length];
-      input.swingGain = reduce ? 0 : this.swingGain;
-      input.entrance = entranceDollyProgress(sinceEntrance);
-      input.turnYaw = this.hand.turnYaw;
-      input.turnPitch = this.hand.turnPitch;
-      viewMatrix(cameraPose(input, this.pose), this.scene.view);
-      input.turnYaw *= TURN.fieldYaw;
-      input.turnPitch *= TURN.fieldPitch;
-      viewMatrix(cameraPose(input, this.pose), this.scene.fieldView);
-      const bend = this.hand.bend;
-      this.scene.bend[0] = bend.x;
-      this.scene.bend[1] = bend.y;
-      this.scene.bend[2] = bend.strength;
-
-      const from = order[frame.fromIndex];
-      const to = order[frame.toIndex];
-      const figure = this.figure;
-      figure.stars = interpolateConstellation(from, to, frame.eased).stars;
-      figure.fromLinks = from.links;
-      figure.toLinks = to.links;
-      figure.frac = frame.frac;
-      figure.transit = frame.transit;
-      figure.time = now / 1000;
-      figure.drift = reduce ? 0 : 1;
-      figure.sinceEntrance = sinceEntrance;
-      // Not twice: on phones the stage is dimmed as a whole, at Home too.
-      figure.opacity = this.stageDimmed ? 1 : figureOpacity(frame);
-      writeFigure(this.scene, figure, this.framing, this.palette);
-      this.scene.fieldOpacity = entranceFieldOpacity(sinceEntrance);
+      // The camera first: the figure is projected through the view it writes.
+      this.aimCamera(frame, pointer, reduce, sinceEntrance);
+      this.composeFigure(frame, now, reduce, sinceEntrance);
 
       try {
         renderer.draw(this.scene);
@@ -402,6 +346,107 @@ export class StarMapComponent {
       this.watchFrameTime(dt);
     }
   };
+
+  /**
+   * Advance the camera's swing by one frame: first the hold a nav jump puts on
+   * it, then the gain that hold gates.
+   */
+  private stepSwing(target: number, frame: MorphFrame, count: number, dt: number): void {
+    if (this.swingHeld) {
+      this.updateSwingHold(loopDistance(target, frame.rendered, count));
+    }
+    const curve = swingCurve(frame.frac);
+    this.swingGain = swingGainStep(
+      this.swingGain,
+      this.swingHeld,
+      curve,
+      this.lastSwing,
+      smoothingK(dt, SWING_EASE),
+    );
+    this.lastSwing = curve * this.swingGain;
+  }
+
+  /**
+   * Decide whether a nav jump's hold lasts another frame, from how far the
+   * morph still is from where the jump landed, in destinations.
+   */
+  private updateSwingHold(distance: number): void {
+    if (distance >= HOLD_RELEASE && !this.holdSized) {
+      // The first tick that sees where the jump lands. A single hop has no
+      // figures in between to whip through, so it swings like a scrolled one.
+      this.holdSized = true;
+      this.swingHeld = distance > 1 + HOLD_RELEASE;
+    }
+    if (this.swingHeld) {
+      if (distance >= HOLD_RELEASE) {
+        this.holdGrace = 0;
+      } else if (this.holdGrace > 0) {
+        this.holdGrace--;
+      } else {
+        this.swingHeld = false;
+      }
+    }
+  }
+
+  /**
+   * Write the frame's camera into the scene: the view the figure is seen
+   * through, the one the field is seen through, and where the field bends
+   * around the cursor.
+   */
+  private aimCamera(
+    frame: MorphFrame,
+    pointer: Readonly<HeroPointer>,
+    reduce: boolean,
+    sinceEntrance: number,
+  ): void {
+    const input = this.poseInput;
+    input.pointerX = pointer.x;
+    input.pointerY = pointer.y;
+    input.homeWeight = pointer.homeWeight;
+    input.frac = frame.frac;
+    input.swingDir = RIG.swingDir[frame.fromIndex % RIG.swingDir.length];
+    input.swingGain = reduce ? 0 : this.swingGain;
+    input.entrance = entranceDollyProgress(sinceEntrance);
+    input.turnYaw = this.hand.turnYaw;
+    input.turnPitch = this.hand.turnPitch;
+    viewMatrix(cameraPose(input, this.pose), this.scene.view);
+    // The field turns by a share of the hand's turn (see TURN).
+    input.turnYaw *= TURN.fieldYaw;
+    input.turnPitch *= TURN.fieldPitch;
+    viewMatrix(cameraPose(input, this.pose), this.scene.fieldView);
+    const bend = this.hand.bend;
+    this.scene.bend[0] = bend.x;
+    this.scene.bend[1] = bend.y;
+    this.scene.bend[2] = bend.strength;
+  }
+
+  /**
+   * Write the frame's figure into the scene, projected through the camera
+   * aimCamera has just written: its stars and lines, their drift, and how
+   * strongly they are drawn.
+   */
+  private composeFigure(
+    frame: MorphFrame,
+    now: number,
+    reduce: boolean,
+    sinceEntrance: number,
+  ): void {
+    const from = order[frame.fromIndex];
+    const to = order[frame.toIndex];
+    const figure = this.figure;
+    figure.stars = interpolateConstellation(from, to, frame.eased).stars;
+    figure.fromLinks = from.links;
+    figure.toLinks = to.links;
+    figure.frac = frame.frac;
+    figure.transit = frame.transit;
+    figure.time = now / 1000;
+    figure.drift = reduce ? 0 : 1;
+    figure.sinceEntrance = sinceEntrance;
+    // Not twice: on phones the stage is dimmed as a whole, at Home too.
+    figure.opacity = this.stageDimmed ? 1 : figureOpacity(frame);
+    writeFigure(this.scene, figure, this.framing, this.palette);
+    this.scene.fieldOpacity = entranceFieldOpacity(sinceEntrance);
+  }
 
   /**
    * Name the star under the mouse, beside it. The text is written when the star
@@ -436,10 +481,10 @@ export class StarMapComponent {
 
   /**
    * After the entrance, take the median frame time over GUARD_FRAMES frames.
-   * It counts as slow past 22ms, or past 1.3x the page's own cadence where the
-   * browser already runs slower than that. Slow once: halve the pixel ratio
-   * and the field, and measure again. Slow twice: this device is better
-   * served by the SVG.
+   * It counts as slow past SLOW_FRAME_MS, or past SLOW_FACTOR times the page's
+   * own cadence where the browser already runs slower than that. Slow once:
+   * keep DEGRADED_SHARE of the pixel ratio and of the field, and measure
+   * again. Slow twice: this device is better served by the SVG.
    */
   private watchFrameTime(dt: number): void {
     if (this.guardDone || dt <= 0) {
@@ -485,7 +530,7 @@ export class StarMapComponent {
     const cap = this.motion.coarsePointer() ? 1.5 : 2;
     const dpr =
       budgetDpr(stage.width, stage.height, window.devicePixelRatio || 1, cap) *
-      (this.degraded ? 0.5 : 1);
+      (this.degraded ? DEGRADED_SHARE : 1);
     if (stage.width !== this.sizedW || stage.height !== this.sizedH || dpr !== this.sizedDpr) {
       renderer.resize(stage.width, stage.height, dpr);
       this.sizedW = stage.width;
@@ -510,7 +555,7 @@ export class StarMapComponent {
   private applyFieldCount(): void {
     const compact = this.motion.coarsePointer() || this.framing.canvasW <= COMPACT_MAX_WIDTH;
     const budget = compact ? FIELD.countCompact : FIELD.count;
-    const share = this.degraded ? 0.5 : 1;
+    const share = this.degraded ? DEGRADED_SHARE : 1;
     this.renderer?.setFieldCount(
       Math.round(budget * this.palette.fieldCountFactor * share),
       compact ? 0 : Math.round(FIELD.faint * share),

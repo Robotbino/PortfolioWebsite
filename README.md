@@ -56,11 +56,11 @@ Supporting references:
 ### Install and run
 
 ```bash
-git clone https://github.com/Robotbino/PorfolioWebsite.git
+git clone https://github.com/Robotbino/PortfolioWebsite.git
 ```
 
 ```bash
-cd PorfolioWebsite && npm install && npm start
+cd PortfolioWebsite && npm install && npm start
 ```
 
 Visit `http://localhost:4200`.
@@ -70,19 +70,26 @@ Visit `http://localhost:4200`.
 
 ### Scripts
 
-| Script           | What it does                                                                                       |
-| ---------------- | -------------------------------------------------------------------------------------------------- |
-| `npm start`      | Dev server with live reload on `:4200`                                                             |
-| `npm run build`  | Production build into `dist/professional-porfolio/browser`, then generates the CSP into `_headers` |
-| `npm run watch`  | Rebuilding development bundle, no server                                                           |
-| `npm test`       | Unit tests in Karma + Jasmine (headless)                                                           |
-| `npm run lint`   | ESLint over TypeScript and templates                                                               |
-| `npm run format` | Prettier over TypeScript and config                                                                |
+| Script                 | What it does                                                                                       |
+| ---------------------- | -------------------------------------------------------------------------------------------------- |
+| `npm start`            | Dev server with live reload on `:4200`                                                             |
+| `npm run build`        | Production build into `dist/professional-porfolio/browser`, then generates the CSP into `_headers` |
+| `npm run watch`        | Rebuilding development bundle, no server                                                           |
+| `npm test`             | Unit tests in Karma + Jasmine (headless); stays open and re-runs on save                           |
+| `npm run lint`         | ESLint over TypeScript and templates                                                               |
+| `npm run format`       | Prettier over TypeScript and config                                                                |
+| `npm run format:check` | The same, reporting instead of writing — what CI runs                                              |
 
 ### Tests
 
 ```bash
 npm test
+```
+
+That watches for changes. For a single run that exits, as CI does:
+
+```bash
+npm test -- --watch=false
 ```
 
 The pure logic lives in unit-tested modules with colocated `.spec.ts` files — scroll math, the
@@ -164,9 +171,11 @@ Three rules keep that hot path honest:
 
 There is deliberately **no Angular Router** and no NgModule: the app bootstraps through
 `bootstrapApplication`, and the five destinations are defined once in
-`src/app/destinations.ts` and composed into a single looping page by the app shell. Adding a
-destination means adding an entry there — the nav, the constellation, and the loop arithmetic all
-derive from that list.
+`src/app/destinations.ts` and composed into a single looping page by the app shell. The nav, the
+constellation's order and the loop arithmetic all derive from that list. The shell's own
+`<section>` elements in `app.component.html` are written by hand, and a test in
+`app.component.spec.ts` fails when the two disagree. Adding a destination is a short checklist:
+see **04.7** in the [onboarding guide](docs/onboarding.html).
 
 Every component is `OnPush`, which the lint config enforces: with one shared frame loop driving
 the animation, a default-strategy component would be re-checked on every event it never needs.
@@ -180,8 +189,9 @@ src/app/
 ├── aurora/                    # WebGL aurora background (OGL + GLSL shader, coarse-pointer CSS fallback)
 ├── constellation/             # Star data (real distances), morph driver, interpolation, SVG fallback
 ├── core/                      # Services: frame pulse (shared rAF), theme, motion settings,
-│                              #   in-viewport, scroll lock, nav transitions, aurora + star-map
-│                              #   palettes, the shared camera constant
+│                              #   in-viewport, scroll lock, page inert, nav transitions, hero
+│                              #   parallax, local clock, aurora + star-map palettes, the shared
+│                              #   camera constant
 ├── landingpage/               # Home / hero section + CV download
 ├── layout/site-nav/           # Navigation with loop-aware muting
 ├── pages/
@@ -194,6 +204,8 @@ src/app/
 │   ├── hairline/              # Hairline's vendored geometry, spring and palette (both figures)
 │   ├── icon/                  # Inline SVG icon set (path data + <app-icon>)
 │   └── theme-toggle/
+├── app.component.*            # The shell: one <section> per destination plus the Home clone;
+│                              #   feeds scroll offsets to the loop and reveals sections on arrival
 ├── destinations.ts            # Single source of truth for the five destinations
 ├── scroll-loop.service.ts     # Scroll cycle state + seam wrap
 ├── scroll-loop.math.ts        # Pure scroll math (unit-tested)
@@ -209,9 +221,51 @@ scripts/gen-headers.mjs        # Generates the CSP into the built _headers
 .github/workflows/ci.yml       # Lint, format, test, build on every push
 docs/
 ├── onboarding.html            # ⭐ Interactive engineering onboarding guide — start here
-└── adr/                       # Architecture Decision Records
+├── adr/                       # Architecture Decision Records
+├── hairline/                  # Design sheets for the two Hairline figures (role figure, listening dish)
+├── Architecture Screenshots/  # Dated architecture reviews from July 2026 — history, not current state
+└── refactor-plan-star-map-portfolio.md  # Superseded plan, kept as a record (says so at its top)
 CONTEXT.md                     # Design-language glossary
 ```
+
+---
+
+## 🧭 Conventions
+
+The handful of patterns the code repeats. Knowing them is most of what it takes to find things.
+
+- **A destination is a folder.** `pages/work`, `pages/about`, `pages/certifications`,
+  `pages/contact`, and `landingpage/` for Home. Where a destination has lists of copy they live in
+  a `*-data.ts` (Work, Certifications); its numbers live in a `*.math.ts` with a `.spec.ts` beside
+  it.
+- **Per-frame work goes through the pulse.** Anything that runs every frame subscribes with
+  `FramePulseService.onTick`. A one-off wait for the next frame may call `requestAnimationFrame`
+  directly.
+- **Whatever you acquire hands back its own release.** `onTick`, `InViewportService.observe`,
+  `ScrollLockService.acquire`, `PageInertService.isolate` and `NavTransitionService.onNavigate` all
+  return a function that lets go. Keep it and call it in `ngOnDestroy`.
+- **Components are thin; the arithmetic is beside them.** A component reads the DOM at event time
+  and writes styles in its tick. What it writes is computed by a pure function that has a spec.
+- **A number that has to agree in two places says so.** Where TypeScript restates a stylesheet's
+  value (a breakpoint, a duration, a size), the comment on each side names the other. Where two
+  renderers must move alike, they share one constant (`FIGURE_MOTION` in
+  `constellation/morph-driver.ts`).
+- **Comments say why.** What the code does is the code's job. Decisions with a history are in
+  [docs/adr](docs/adr), and the project's vocabulary (Cycle, Seam, Destination) is in
+  [CONTEXT.md](CONTEXT.md).
+- **Before pushing, run what CI runs:** `npm run lint`, `npm run format:check`,
+  `npm test -- --watch=false`, `npm run build`.
+
+| To change…                                  | Start in                                                   |
+| ------------------------------------------- | ---------------------------------------------------------- |
+| Which destinations exist, and their order   | `destinations.ts`, then `app.component.html`               |
+| A destination's copy                        | Its `*-data.ts` (`work-data.ts`, `certifications-data.ts`) |
+| A constellation's stars and lines           | `constellation/constellation.figures.ts`                   |
+| How the figure moves between constellations | `constellation/morph-driver.ts`                            |
+| The star map's camera and framing           | `star-map/star-map.math.ts`                                |
+| Colours, type scale, spacing                | `src/styles.css` (tokens under `:root`)                    |
+| The aurora's and the star map's colours     | `core/aurora-palette.ts`, `core/star-map-palette.ts`       |
+| The Content-Security-Policy                 | `scripts/gen-headers.mjs`                                  |
 
 ---
 

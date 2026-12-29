@@ -116,7 +116,7 @@ void main() {
   float auroraAlpha = smoothstep(midPoint - uBlend * 0.5, midPoint + uBlend * 0.5, intensity);
 
   // uLift lets the ramp TINT the page instead of darkening it: at lift 0 the
-  // colour is scaled by intensity (the dark-mode aurora, unchanged); at lift 1
+  // colour is scaled by intensity (the dark-mode aurora); at lift 1
   // the ramp paints at full value and only auroraAlpha below shapes the
   // gradient — so the warm light-mode stops actually render as their colour
   // rather than a mid-grey wash.
@@ -329,7 +329,7 @@ export class AuroraComponent implements AfterViewInit, OnChanges, OnDestroy {
 
     canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_IN_MS, easing: 'ease-out' });
 
-    // Only time advances per frame now; palette/amplitude/blend are pushed by
+    // Only time advances per frame; palette/amplitude/blend are pushed by
     // ngOnChanges on a theme flip, so there is no per-frame Color allocation.
     // Captured rather than read off `this` each frame: it is the same object
     // for the life of the loop, and the closure keeps the null-check from

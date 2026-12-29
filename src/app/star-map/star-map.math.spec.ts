@@ -173,6 +173,16 @@ describe('cameraPose', () => {
   it('has a swing side for every destination', () => {
     expect(RIG.swingDir.length).toBe(DESTINATIONS.length);
   });
+
+  it('lets a hand turn the figure 70° to either side and 32° up or down', () => {
+    expect(TURN.yawMax * DEG).toBeCloseTo(70, 9);
+    expect(TURN.pitchMax * DEG).toBeCloseTo(32, 9);
+  });
+
+  it('turns the field, at the figure’s limit, by exactly what a morph’s swing uses', () => {
+    expect(TURN.yawMax * TURN.fieldYaw * DEG).toBeCloseTo(RIG.swingYawDeg, 9);
+    expect(TURN.pitchMax * TURN.fieldPitch * DEG).toBeCloseTo(RIG.swingPitchDeg, 9);
+  });
 });
 
 describe('turnAngle', () => {

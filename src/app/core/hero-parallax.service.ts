@@ -37,7 +37,7 @@ export interface HeroPointer {
 @Injectable({ providedIn: 'root' })
 export class HeroParallaxService {
   /** Distance from Home (in destinations) at which the parallax has faded out. */
-  static readonly FADE_RANGE = 0.5;
+  private static readonly FADE_RANGE = 0.5;
   /** Per-frame easing at 60Hz; low, so the layers drift after the pointer. */
   private static readonly EASE = 0.06;
 

@@ -1,17 +1,17 @@
 /* ============================================
    WORK — HORIZONTAL PROJECTS SHOWCASE
-   Split out of work.component.css, which had grown to two sections' worth of
-   rules and was 2.7 kB over the anyComponentStyle budget. Same component, so
-   :host(.showcase-on) still resolves against WorkComponent's host — this is a
-   file boundary, not a scope boundary. Everything here belongs to the pinned
-   sticky-scroll gallery, except the last block: the vertical-stack fallback's
-   scroll-linked tilt-in, kept here because work.component.css is at its style
-   budget. The rest of that fallback lives in work.component.css.
+   A second stylesheet for WorkComponent, kept apart from work.component.css so
+   each file stays inside the anyComponentStyle budget (angular.json). Same
+   component, so :host(.showcase-on) resolves against WorkComponent's host —
+   this is a file boundary, not a scope boundary. Everything here belongs to the
+   pinned sticky-scroll gallery, except the last block: the vertical-stack
+   fallback's scroll-linked tilt-in, kept here because work.component.css is at
+   its style budget. The rest of that fallback lives in work.component.css.
    ============================================ */
 
 /* Armed by WorkComponent (`.showcase-on` on the host) only on wide screens with
    motion allowed. The wrappers below are inert blocks otherwise, so the cards
-   keep the vertical-stack layout above as a fail-open fallback. */
+   keep work.component.css's vertical-stack layout as a fail-open fallback. */
 
 :host(.showcase-on) .projects-viewport {
   /* WorkComponent sets the real height from the horizontal travel (≈1:1 with
@@ -90,20 +90,18 @@
   border-radius: calc(var(--radius-lg) - 1px);
 }
 
-/* The card height is fixed in showcase mode, so a longer description can push the
-   text column past the card and get clipped by .project-card's overflow:hidden
-   (the button was the casualty). Constrain the column to the card height and let
-   it scroll internally as a safety net, and trim the vertical rhythm so normal
-   copy simply fits without scrolling. */
+/* The card height is fixed in showcase mode, so a long description would push
+   the text column past the card, where .project-content's overflow: hidden
+   clips it. The column is held to the card height and scrolls internally as a
+   last resort; the tighter rhythm below is what lets the copy fit. */
 :host(.showcase-on) .project-text {
   height: 100%;
   min-height: 0;
   justify-content: center;
   gap: var(--space-md);
-  /* Trimmed block padding (was --space-2xl top+bottom) and tightened the copy's
-     rhythm so the longest description still fits inside the fixed card height.
-     overflow-y:auto is the last-resort net; in practice the content now sits
-     fully in-frame without scrolling. */
+  /* Less block padding and gap than the stacked card (--space-2xl and
+     --space-lg in work.component.css), to give the longest description room
+     inside the fixed card height. */
   padding-block: var(--space-sm);
   overflow-y: auto;
 }

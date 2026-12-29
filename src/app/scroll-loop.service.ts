@@ -19,8 +19,7 @@ import { DESTINATIONS } from './destinations';
  * `position` is a signal, but it is read ~60×/s from out-of-zone rAF loops (the
  * constellation morph and the nav mute) via `position()` — a NON-reactive read,
  * so it does not schedule change detection. Keep it OUT of templates: binding it
- * would reintroduce 60fps change detection on the animation hot path (the reason
- * the predecessor `ScrollStageService` used a plain field).
+ * would put 60fps change detection on the animation hot path.
  */
 @Injectable({ providedIn: 'root' })
 export class ScrollLoopService {

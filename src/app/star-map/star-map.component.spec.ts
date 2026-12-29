@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { StarMapComponent } from './star-map.component';
 import { STAR_MAP_RENDERER, StarMapRenderer, StarMapRendererFactory } from './star-map.renderer';
 import { StarMapScene } from './star-map.scene';
+import { FIELD } from './star-map.math';
 import { FramePulseService } from '../core/frame-pulse.service';
 import { HeroParallaxService } from '../core/hero-parallax.service';
 import { MotionSettingsService } from '../core/motion-settings.service';
@@ -370,6 +371,60 @@ describe('StarMapComponent', () => {
     position = 1;
     runTicks(120);
     expect(maxTurn).toBeGreaterThan(0.05);
+  });
+
+  it('lets go of the hold when a nav jump lands where the reader already is', () => {
+    build();
+    starTick = ticks[0];
+    runTicks(240);
+    let maxTurn = 0;
+    renderer.draw.and.callFake((s: StarMapScene) => {
+      maxTurn = Math.max(maxTurn, Math.abs(s.view[8]));
+    });
+
+    // Nothing moves, so the hold never learns a distance and has to expire by
+    // itself. A hold left standing would mistake the scroll below for its jump.
+    teleports.forEach((fn) => fn());
+    runTicks(10);
+    position = 2;
+    runTicks(120);
+
+    expect(maxTurn).toBeGreaterThan(0.05);
+  });
+
+  describe('the field of stars behind the figure', () => {
+    function buildAt(width: number): ComponentFixture<StarMapComponent> {
+      const fixture = create();
+      spyOn(host(fixture).querySelector('.stage')!, 'getBoundingClientRect').and.returnValue(
+        new DOMRect(0, 0, width, 900),
+      );
+      start(fixture);
+      return fixture;
+    }
+    const lastBudget = () => renderer.setFieldCount.calls.mostRecent().args as [number, number];
+
+    it('draws the whole field, faint stars included, on a wide dark sky', () => {
+      buildAt(1440);
+
+      expect(lastBudget()).toEqual([FIELD.count, FIELD.faint]);
+    });
+
+    it('thins the field for the light theme, which prints it over a pale page', () => {
+      const fixture = buildAt(1440);
+
+      isDark.set(false);
+      fixture.detectChanges();
+
+      const share = starMapPalette(false).fieldCountFactor;
+      expect(share).toBeLessThan(1);
+      expect(lastBudget()).toEqual([Math.round(FIELD.count * share), FIELD.faint]);
+    });
+
+    it('draws the smaller field and no faint stars in a narrow window', () => {
+      buildAt(390);
+
+      expect(lastBudget()).toEqual([FIELD.countCompact, 0]);
+    });
   });
 
   it('steps down, then falls back to the SVG, when frames stay slow', () => {

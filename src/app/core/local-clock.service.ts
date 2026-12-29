@@ -5,7 +5,7 @@ import { Injectable, OnDestroy, signal } from '@angular/core';
  *
  * It lives here rather than in LandingpageComponent because the hero is mounted
  * TWICE: once as Home and once as the loop's seam clone. A per-component timer
- * therefore ran two clocks for one displayed time, the second of them inside an
+ * would run two clocks for one displayed time, the second of them inside an
  * inert, aria-hidden subtree nobody can read.
  *
  * One owner also keeps the seam honest. The clone has to be pixel-identical to

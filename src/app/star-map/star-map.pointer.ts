@@ -28,8 +28,8 @@ const GRABBING_CLASS = 'star-map-grabbing';
 /**
  * What the visitor's hand is doing to the star map: turning the constellation
  * by dragging it, resting on a star, or passing over the field. Events only
- * record; `step` runs once per drawn tick and turns them into the eased
- * numbers the camera, the figure and the field shader read.
+ * record; `step` runs on every tick, drawn or not, and turns them into the
+ * eased numbers the camera, the figure and the field shader read.
  */
 export class StarMapPointer {
   /** The constellation's turn, in radians, already limited. */

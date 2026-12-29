@@ -122,7 +122,7 @@
   width: 0.5rem;
   height: 0.5rem;
   border-radius: var(--radius-full);
-  background: var(--color-accent-vivid); /* same accent as the CTA — one hue, used twice */
+  background: var(--color-accent-vivid); /* same accent as the CTA and the role index */
 }
 
 /* ---- Headline ---- */
@@ -166,7 +166,7 @@
 
 .hero-eyebrow {
   /* Stated outright because this is a <p>, not a heading — the global h1–h6 rule
-     can't reach it, and the base --font-family is the utility face now. Display
+     can't reach it, and the base --font-family is the utility face. Display
      scale demands the display face; without this line the eyebrow would quietly
      drop into Atkinson while the name beside it stayed Nohemi. */
   font-family: var(--font-family-display);
@@ -175,7 +175,7 @@
   letter-spacing: var(--tracking-tight);
   line-height: 1.1;
   color: var(--color-text-secondary);
-  /* Tightened so the eyebrow hugs the name — the three headline nodes read as
+  /* Tight, so the eyebrow hugs the name — the three headline nodes read as
      one grouped cluster rather than three loosely stacked lines. */
   margin-bottom: clamp(0.15rem, 0.6vw, 0.5rem);
   margin-left: 0.08em;
@@ -189,12 +189,12 @@
 
 .hero-name {
   display: block;
-  /* The clamp is unchanged and stays that way — it is tuned against the
-     constellation (see the clearance note at the top of this file), so it is
-     NOT a candidate for the global display ramp.
+  /* The clamp is tuned against the constellation (see the clearance note at
+     the top of this file), so it must not grow and is NOT a candidate for the
+     global display ramp.
      The min() is a short-viewport guard. 16vh is inert above ~750px of viewport
-     height — every ordinary laptop renders at the full 120px cap, unchanged —
-     and below that it trades headline size for a footer that stays on screen.
+     height, where it passes the 120px cap, and below that it trades headline
+     size for a footer that stays on screen.
      Measured: it is what keeps 1366×640 (a very common laptop viewport) from
      dropping the footer past the fold. Two lines of name is the largest single
      block in this composition, so it is the only lever big enough to matter,
@@ -238,10 +238,9 @@
    clear of the negative space the constellation breathes into on the right. */
 .hero-statement {
   align-self: start;
-  /* 42ch, down from 46ch. `ch` is the width of the face's "0", and Atkinson's
-     is meaningfully wider than Nohemi's — holding 46ch through the face change
-     would have crept the measure ~7% to the right, into the negative space the
-     constellation breathes in. Same rendered width, honest unit. */
+  /* `ch` is the width of the "0" in this element's own face, the utility face
+     (Atkinson), so 42 is tuned to that face. A wider measure creeps to the
+     right, into the negative space the constellation breathes in. */
   max-width: 42ch;
   font-size: var(--font-size-md);
   line-height: 1.6;
@@ -280,8 +279,8 @@
   align-items: baseline;
   gap: var(--space-sm);
   font-size: var(--font-size-xs);
-  /* normal, not medium: Atkinson has no 500 face, so 500 resolved to 400
-     regardless. Same reasoning as .hero-meta above. */
+  /* normal, not medium: Atkinson has no 500 face, so 500 would resolve to 400
+     anyway. Same reasoning as .hero-meta above. */
   font-weight: var(--font-weight-normal);
   letter-spacing: var(--tracking-wider);
   text-transform: uppercase;
@@ -304,8 +303,8 @@
 
 /* Primary action — filled accent pill. Sized and weighted to unambiguously
    outrank the social links beside it: the hero's one dominant interactive
-   element. Inverts to dark-text-on-accent so the chip reads as a destination,
-   not as ornament. */
+   element. Its label takes the page colour on the solid accent, so the chip
+   reads as a destination, not as ornament. */
 .hero-cta {
   display: inline-flex;
   align-items: center;
@@ -313,7 +312,7 @@
   /* Utility face by design — this is an interface control, not display type. */
   font-family: var(--font-family);
   font-size: var(--font-size-md);
-  /* bold, not semibold: 600 already resolved to Atkinson Bold. Say so. */
+  /* bold, not semibold: Atkinson has no 600 face, so 600 resolves to Bold. */
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-tight);
   color: var(--color-background);
@@ -423,9 +422,10 @@
     transform: translate(0.15rem, -0.15rem);
   }
 
-  /* Premium sibling-dim: hovering one link fades the rest back so the pointed-at
-     one leads. 0.65 keeps the un-pointed-at label readable — these sit at
-     text-tertiary already, so 0.5 stacked two reductions on the same text. */
+  /* Sibling dim: hovering one link fades the rest back so the pointed-at one
+     leads. 0.65 keeps the un-pointed-at label readable — these sit at
+     text-tertiary already, so a deeper dim would stack two reductions on the
+     same text. */
   .hero-socials:hover .hero-social {
     opacity: 0.65;
   }
@@ -482,8 +482,8 @@
 
 /* Mobile poster hero: on narrow viewports the hero becomes a full-bleed editorial
    poster — meta pins to the top, headline centres, footer anchors to the bottom.
-   The name type scales aggressively (60px at 375px, ~40% larger than desktop-
-   derived sizing) and the Thin/Black weight contrast sharpens. */
+   The name type scales aggressively (60px at 375px, where the base clamp would
+   rest on its 48px floor) and the Thin/Black weight contrast sharpens. */
 
 @media (max-width: 768px) {
   .hero-frame {
@@ -513,11 +513,11 @@
     inset: -24% -36% -20% -20%;
   }
 
-  /* The meta stacks from 768 down, not 480. As a two-group space-between row at
-     --tracking-widest it needs real width; between 481 and 768 it had neither
-     the room nor the column fallback, so it was squeezing. Tracking steps back
-     to --tracking-wider here too — the wide setting is a desktop-composition
-     device, and stacked on a phone it just costs line length. */
+  /* The meta stacks from 768 down, not 480: as a two-group space-between row at
+     --tracking-widest it needs real width, and between 481 and 768 it has too
+     little. Tracking steps back to --tracking-wider here too — the wide
+     setting is a desktop-composition device, and stacked on a phone it just
+     costs line length. */
   .hero-meta {
     flex-direction: column;
     align-items: flex-start;
@@ -547,8 +547,8 @@
 
 @media (max-width: 480px) {
   .hero-frame {
-    /* Match the nav logo's 16px gutter (--space-md); --space-sm left the hero
-       copy 8px from the edge, misaligned against the nav and .container. */
+    /* Match the nav logo's 16px gutter (--space-md), so the hero copy lines up
+       with the nav and .container. */
     padding-inline: var(--space-md);
   }
 

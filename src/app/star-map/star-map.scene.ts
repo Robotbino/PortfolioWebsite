@@ -1,5 +1,6 @@
 import { Link, Star } from '../constellation/constellation.model';
 import { MAX_LINKS, STAR_COUNT } from '../constellation/constellation.figures';
+import { FIGURE_MOTION } from '../constellation/morph-driver';
 import { StarMapPalette } from '../core/star-map-palette';
 import {
   Framing,
@@ -44,7 +45,7 @@ export const LINK_STRIDE = 6;
 export const LINK_SLOTS = 2 * MAX_LINKS;
 
 /** Entrance timings, in ms from the first frame; the SVG's draw-on, retimed. */
-export const ENTRANCE = {
+const ENTRANCE = {
   dollyMs: 2400,
   starFadeMs: 1000,
   starStaggerMs: 70,
@@ -119,10 +120,10 @@ const strength = new Float64Array(STAR_COUNT);
 
 /**
  * Project the figure into `scene.stars` and `scene.links`, using the scene's
- * current view and projection. The numbers shared with the SVG constellation
- * (drift, the 0.18 settle, the 0.5 link dim, the cross-fade) are
- * ConstellationComponent.renderAt's; change them together so the two read
- * the same.
+ * current view and projection. The drift, the shrink and the link dim come
+ * from FIGURE_MOTION, which the SVG constellation reads too; the cross-fade
+ * of the two line layers is written the same way in
+ * ConstellationComponent.renderAt, so change the two together.
  */
 export function writeFigure(
   scene: StarMapScene,
@@ -131,13 +132,13 @@ export function writeFigure(
   palette: StarMapPalette,
 ): void {
   const s = framingScale(framing);
-  const settle = 1 - 0.18 * frame.transit;
+  const settle = 1 - FIGURE_MOTION.transitShrink * frame.transit;
   const stars = scene.stars;
 
   for (let i = 0; i < STAR_COUNT; i++) {
     const star = frame.stars[i];
-    const ox = frame.drift * star.amp * Math.sin(frame.time * 0.5 + star.phx);
-    const oy = frame.drift * star.amp * Math.cos(frame.time * 0.4 + star.phy);
+    const ox = frame.drift * star.amp * Math.sin(frame.time * FIGURE_MOTION.driftRateX + star.phx);
+    const oy = frame.drift * star.amp * Math.cos(frame.time * FIGURE_MOTION.driftRateY + star.phy);
     placeStar(star.x + ox, star.y + oy, star.depth, s, world);
     project(world, scene.view, scene.proj, framing, projected);
 
@@ -175,7 +176,7 @@ export function writeFigure(
   const halfWidth = Math.max(0.5, 0.5 * s);
   scene.lineHalfWidth = halfWidth;
   const ink = palette.lineAlpha * ((0.5 * s) / halfWidth);
-  const dim = 1 - 0.5 * frame.transit;
+  const dim = 1 - FIGURE_MOTION.transitLinkDim * frame.transit;
   writeLinks(scene.links, 0, frame.fromLinks, ink * dim * (1 - frame.frac), frame);
   writeLinks(scene.links, MAX_LINKS, frame.toLinks, ink * dim * frame.frac, frame);
 }
