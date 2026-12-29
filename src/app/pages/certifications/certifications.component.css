@@ -468,7 +468,9 @@
 .certs-spotlight-scrim {
   position: absolute;
   inset: 0;
-  background: rgba(var(--scrim-rgb), 0.86);
+  /* Near-solid: the dialog opens over whatever is on screen, and a lighter
+     scrim lets the next section's display title read through the caption. */
+  background: rgba(var(--scrim-rgb), 0.94);
   opacity: 0;
   transition: opacity 320ms var(--ease-out-quart);
 }
@@ -522,6 +524,11 @@
 }
 
 .certs-spotlight-caption {
+  /* As wide as the certificate's face, not the 3:2 frame around it: a square
+     badge sits centred in that frame, and a frame-wide caption starts well to
+     the left of the scan it describes. Same arithmetic as the face's width. */
+  width: calc(100% * min(1, var(--cert-ratio, 1.5) / 1.5));
+  align-self: center;
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);

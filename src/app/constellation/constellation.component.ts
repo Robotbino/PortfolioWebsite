@@ -12,7 +12,7 @@ import {
 import { Constellation, Link, Star } from './constellation.model';
 import { interpolateConstellation } from './constellation-morph';
 import { MAX_LINKS, R, STAR_COUNT, order } from './constellation.figures';
-import { MorphDriver } from './morph-driver';
+import { MorphDriver, figureOpacity } from './morph-driver';
 import { ScrollLoopService } from '../scroll-loop.service';
 import { FramePulseService } from '../core/frame-pulse.service';
 import { MotionSettingsService } from '../core/motion-settings.service';
@@ -63,6 +63,8 @@ export class ConstellationComponent implements AfterViewInit, OnDestroy {
   }
   /** Last figure drawn on the reduced-motion path; -1 before the first render. */
   private reducedFigure = -1;
+  /** The figure opacity last written to the host, as written. */
+  private opacity = '';
   private groups: SVGGElement[] = [];
   private fromSegs: SVGLineElement[] = [];
   private toSegs: SVGLineElement[] = [];
@@ -106,6 +108,12 @@ export class ConstellationComponent implements AfterViewInit, OnDestroy {
       // Re-arm, so turning the preference back off resumes drift immediately
       // rather than after the next destination change.
       this.reducedFigure = -1;
+    }
+
+    const opacity = figureOpacity(frame).toFixed(3);
+    if (opacity !== this.opacity) {
+      this.opacity = opacity;
+      this.host.nativeElement.style.setProperty('--figure-opacity', opacity);
     }
 
     const from = this.order[frame.fromIndex];

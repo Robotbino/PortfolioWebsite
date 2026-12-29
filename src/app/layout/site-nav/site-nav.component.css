@@ -4,28 +4,42 @@
   z-index: 100;
   background-color: transparent;
   padding-top: env(safe-area-inset-top);
+  /* The bar's own block padding, named because the scrim below ends its solid
+     part exactly where the controls end. */
+  --nav-pad: var(--space-lg);
 }
 
-/* Legibility scrim — the persistent bar is transparent, so while travelling
-   (away from Home) body copy scrolls straight into the links. This fades the
-   page colour up behind the bar so the nav always reads, on every device.
-   Reuses the site's own --scrim-rgb idiom (.role::before, .about-text::before)
-   — no surface, no glass. Driven by --nav-travel (0 at Home → 1 travelling),
-   which the rAF writes on every device (unlike the fine-pointer-only fade), so
-   it is legibility rather than motion. Sits inside the bar's z-100 stacking
+/* Legibility scrim — the persistent bar is transparent, so away from Home
+   copy scrolls straight into the links. This brings the page colour up behind
+   the bar so the nav always reads, on every device. The site's own --scrim-rgb
+   idiom (.role::before, .about-text::before): no surface, no glass, no blur.
+
+   Solid from the top to the foot of the controls, so nothing shows through
+   behind a label: a partly transparent ground there lets passing display type
+   ghost through the links. Below the controls it dissolves on an eased curve
+   (the stops sample a smoothstep), which is what keeps it from reading as a
+   bar with an edge.
+
+   Driven by --nav-scrim (0 at Home → 1 a few pixels of scroll later), which
+   the rAF writes on every device. Sits inside the bar's z-100 stacking
    context, above page content and below the nav's own children. */
 .navigation-bar::before {
+  --fade: calc(var(--nav-pad) + var(--space-2xl));
   content: '';
   position: absolute;
   inset: 0 0 auto 0;
   height: calc(100% + var(--space-2xl));
   background: linear-gradient(
     to bottom,
-    rgba(var(--scrim-rgb), 0.9) 0%,
-    rgba(var(--scrim-rgb), 0.72) 45%,
+    rgb(var(--scrim-rgb)) calc(100% - var(--fade)),
+    rgba(var(--scrim-rgb), 0.94) calc(100% - 0.85 * var(--fade)),
+    rgba(var(--scrim-rgb), 0.78) calc(100% - 0.7 * var(--fade)),
+    rgba(var(--scrim-rgb), 0.5) calc(100% - 0.5 * var(--fade)),
+    rgba(var(--scrim-rgb), 0.22) calc(100% - 0.3 * var(--fade)),
+    rgba(var(--scrim-rgb), 0.06) calc(100% - 0.15 * var(--fade)),
     rgba(var(--scrim-rgb), 0) 100%
   );
-  opacity: var(--nav-travel, 0);
+  opacity: var(--nav-scrim, 0);
   pointer-events: none;
   z-index: -1;
 }
@@ -40,7 +54,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-block: var(--space-lg);
+  padding-block: var(--nav-pad);
   max-width: var(--max-width-content);
   margin-inline: auto;
   padding-inline: var(--space-xl);
@@ -251,8 +265,11 @@
 }
 
 @media (max-width: 768px) {
+  .navigation-bar {
+    --nav-pad: var(--space-md);
+  }
+
   .navigation-content {
-    padding-block: var(--space-md);
     /* Match the page content's mobile gutter so logo/hamburger line up. */
     padding-inline: var(--space-md);
   }

@@ -27,6 +27,9 @@ import {
 } from './certifications.math';
 import { ScrollRevealDirective } from '../../scroll-reveal.directive';
 
+/** Clear space, in CSS pixels, between the pointer and the preview beside it. */
+const POINTER_GAP = 24;
+
 /**
  * Certifications — the loop's fifth destination. A typographic ledger (the
  * Experience index idiom) whose rows do two things: hovering a row tethers a
@@ -95,6 +98,8 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
   // Cursor tether state — targets set by events, rendered values by the tick.
   private targetX = 0;
   private targetY = 0;
+  /** Foot of the persistent bar and its scrim in the viewport; -1 until first read. */
+  private navBottom = -1;
   private x = 0;
   private y = 0;
   private vx = 0; // smoothed px/ms, drives the tilt
@@ -227,7 +232,9 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
     // The face inside the frame takes the certificate's own proportions; the
     // frame keeps its 3:2 box whichever certificate opens, so the measure
     // below, and the FLIP from the preview's identical box, are unaffected.
-    frame.style.setProperty('--cert-ratio', String(cert.width / cert.height));
+    // Set on the dialog, not the frame, so the caption inherits it too and can
+    // match the face's width.
+    root.style.setProperty('--cert-ratio', String(cert.width / cert.height));
     if (this.spotTitleRef) {
       this.spotTitleRef.nativeElement.textContent = cert.title;
     }
@@ -405,20 +412,43 @@ export class CertificationsComponent implements AfterViewInit, OnDestroy {
   }
 
   private onPointerMove = (event: PointerEvent): void => {
-    this.setTarget(event.clientX, event.clientY);
+    // Beside the pointer, not under it: centred on the cursor, the preview
+    // covers the row being pointed at and the ones either side of it. Near the
+    // right edge the clamp below wins and the preview settles over the cursor.
+    this.setTarget(event.clientX + this.previewHalfWidth() + POINTER_GAP, event.clientY);
   };
+
+  /** Half the preview's width, from the same formula as the CSS (min(30rem, 36vw)). */
+  private previewHalfWidth(): number {
+    return Math.min(480, window.innerWidth * 0.36) / 2;
+  }
 
   /**
    * Clamp the tether target so the (centre-anchored) preview never hangs off
-   * the viewport. Half-size is derived from the same formula as the CSS
-   * (width: min(30rem, 36vw), aspect 3/2) — arithmetic only, no DOM reads.
+   * the viewport or slides under the persistent bar, whose scrim would cut
+   * its top off. Half-size is arithmetic (aspect 3/2); the foot of the bar's
+   * scrim is the one DOM read, taken once — the bar does not resize at the
+   * widths where the preview runs.
    */
   private setTarget(x: number, y: number): void {
-    const halfW = Math.min(480, window.innerWidth * 0.36) / 2;
+    if (this.navBottom < 0) {
+      // The scrim is the bar's ::before and reaches a little below the bar.
+      const bar = document.querySelector('.navigation-bar');
+      this.navBottom = bar
+        ? Math.max(
+            bar.getBoundingClientRect().bottom,
+            parseFloat(getComputedStyle(bar, '::before').height) || 0,
+          )
+        : 0;
+    }
+    const halfW = this.previewHalfWidth();
     const halfH = (halfW * 2) / 3;
     const margin = 16;
     this.targetX = Math.max(halfW + margin, Math.min(window.innerWidth - halfW - margin, x));
-    this.targetY = Math.max(halfH + margin, Math.min(window.innerHeight - halfH - margin, y));
+    this.targetY = Math.max(
+      this.navBottom + halfH + margin,
+      Math.min(window.innerHeight - halfH - margin, y),
+    );
   }
 
   private ensureLoop(): void {

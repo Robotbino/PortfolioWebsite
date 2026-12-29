@@ -1,4 +1,10 @@
-import { activeIndexFor, distanceFromHome, positionFor, wrapOffset } from './scroll-loop.math';
+import {
+  activeIndexFor,
+  distanceFromHome,
+  positionFor,
+  scrollDistanceFromHome,
+  wrapOffset,
+} from './scroll-loop.math';
 
 describe('positionFor', () => {
   // Home, Work, About, Contact, Home-clone with even 1000px gaps. With vh 800
@@ -142,5 +148,36 @@ describe('distanceFromHome', () => {
 
   it('is zero before the shell has measured', () => {
     expect(distanceFromHome(0.7, 0)).toBe(0);
+  });
+});
+
+describe('scrollDistanceFromHome', () => {
+  const wrapAt = 4000;
+
+  it('is zero at Home and at the seam', () => {
+    expect(scrollDistanceFromHome(0, wrapAt)).toBe(0);
+    expect(scrollDistanceFromHome(wrapAt, wrapAt)).toBe(0);
+  });
+
+  it('counts the first pixels of scroll, which position cannot', () => {
+    expect(scrollDistanceFromHome(12, wrapAt)).toBe(12);
+  });
+
+  it('is symmetric around the seam', () => {
+    expect(scrollDistanceFromHome(wrapAt - 30, wrapAt)).toBe(scrollDistanceFromHome(30, wrapAt));
+  });
+
+  it('measures the short way round the loop', () => {
+    expect(scrollDistanceFromHome(1500, wrapAt)).toBe(1500);
+    expect(scrollDistanceFromHome(2500, wrapAt)).toBe(1500);
+  });
+
+  it('never goes negative on overscroll or a momentum overshoot', () => {
+    expect(scrollDistanceFromHome(-40, wrapAt)).toBe(0);
+    expect(scrollDistanceFromHome(wrapAt + 25, wrapAt)).toBe(0);
+  });
+
+  it('is zero before the shell has measured', () => {
+    expect(scrollDistanceFromHome(300, 0)).toBe(0);
   });
 });

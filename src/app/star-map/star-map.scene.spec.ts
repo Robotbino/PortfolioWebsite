@@ -59,6 +59,7 @@ function still(figure: Constellation = byRoute.home, overrides: Partial<FigureFr
     drift: 0,
     sinceEntrance: Infinity,
     emphasis: new Float64Array(8),
+    opacity: 1,
     ...overrides,
   } satisfies FigureFrame;
 }
@@ -150,6 +151,31 @@ describe('writeFigure', () => {
     expect(star(scene, 6)[2]).toBe(core[1]);
     expect(link(scene, 0)[4]).toBeGreaterThan(line[0]);
     expect(link(scene, 5)[4]).toBe(line[1]);
+  });
+
+  it('draws the whole figure fainter when its opacity is lowered, and moves nothing', () => {
+    const scene = restScene(DESKTOP);
+    writeFigure(scene, still(), DESKTOP, DARK);
+    const full = { star: Array.from(star(scene, 3).subarray(0, 6)), line: link(scene, 2)[4] };
+
+    writeFigure(scene, still(byRoute.home, { opacity: 0.5 }), DESKTOP, DARK);
+    const [x, y, core, halo, alpha, haloAlpha] = star(scene, 3);
+    expect([x, y, core, halo]).toEqual(full.star.slice(0, 4));
+    expect(alpha).toBeCloseTo(full.star[4] * 0.5, 6);
+    expect(haloAlpha).toBeCloseTo(full.star[5] * 0.5, 6);
+    expect(link(scene, 2)[4]).toBeCloseTo(full.line * 0.5, 6);
+  });
+
+  it('brings the star under the mouse back to full strength in a fainter figure', () => {
+    const scene = restScene(DESKTOP);
+    const lit = [1, 0, 0, 0, 0, 0, 0, 0];
+    writeFigure(scene, still(byRoute.home, { emphasis: lit }), DESKTOP, DARK);
+    const full = [star(scene, 0)[4], star(scene, 0)[5], star(scene, 6)[4]];
+
+    writeFigure(scene, still(byRoute.home, { emphasis: lit, opacity: 0.5 }), DESKTOP, DARK);
+    expect(star(scene, 0)[4]).toBeCloseTo(full[0], 6);
+    expect(star(scene, 0)[5]).toBeCloseTo(full[1], 6);
+    expect(star(scene, 6)[4]).toBeCloseTo(full[2] * 0.5, 6);
   });
 
   it('drifts the stars only when drift is on', () => {

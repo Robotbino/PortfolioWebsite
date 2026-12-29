@@ -77,6 +77,24 @@ export function distanceFromHome(position: number, cycleLength: number): number 
 }
 
 /**
+ * How far the page has scrolled from Home, in CSS pixels, measured the short
+ * way round the loop: 0 at Home's top and at the seam, growing in both
+ * directions.
+ *
+ * The pixel-space sibling of `distanceFromHome`, for anything that has to
+ * answer within the first few pixels of scroll. `position` cannot: it rests at
+ * 0 until the first morph band starts, most of a viewport in. Symmetric around
+ * the seam for the same reason as its sibling. Returns 0 before the shell has
+ * measured (`wrapAt <= 0`).
+ */
+export function scrollDistanceFromHome(scrollY: number, wrapAt: number): number {
+  if (wrapAt <= 0) {
+    return 0;
+  }
+  return Math.max(0, Math.min(scrollY, wrapAt - scrollY));
+}
+
+/**
  * How close to the seam still counts as reaching it, in CSS pixels.
  *
  * `scrollY` is fractional on a non-integer device pixel ratio and under browser

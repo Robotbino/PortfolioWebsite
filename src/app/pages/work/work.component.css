@@ -84,13 +84,20 @@
 /* Job titles and dates — the ledger's micro-type, under the lockup, so they read
    as the role's metadata rather than competing with the org name. One line per
    position in work-data.ts, newest first, kept inside a single grid item so
-   adding a position never moves the bullets opposite. */
+   adding a position never moves the bullets opposite.
+
+   A title and its dates share a line only where every position fits that way.
+   Narrower than that, all of them stack as title over dates together: a single
+   line wrapping alone strands its separator at the end of the row. The block
+   is its own container, so the switch follows the room it actually has. */
 .role-meta {
-  grid-column: 1 / 6;
+  /* One column wider than the lockup above, which keeps the longest position
+     on one line at laptop widths. */
+  grid-column: 1 / 7;
+  container-type: inline-size;
   margin-top: var(--space-md);
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   letter-spacing: var(--tracking-wider);
@@ -101,10 +108,34 @@
 .role-meta-line {
   margin: 0;
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-sm);
+  flex-direction: column;
+  gap: var(--space-xs);
   transition: color var(--transition-base);
+}
+
+.role-meta-line + .role-meta-line {
+  margin-top: var(--space-md);
+}
+
+.role-meta-sep {
+  display: none;
+}
+
+/* 36rem: the longest position measures just under 35rem on one line. */
+@container (min-width: 36rem) {
+  .role-meta-line {
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: var(--space-sm);
+  }
+
+  .role-meta-line + .role-meta-line {
+    margin-top: var(--space-xs);
+  }
+
+  .role-meta-sep {
+    display: inline;
+  }
 }
 
 /* The line whose plate the figure is lifting, for a hover or its own lap. */
@@ -649,8 +680,8 @@
     gap: var(--space-lg);
   }
 
-  /* .role-meta too: left at 1 / 6 it made four empty implicit columns, and
-     their gaps took 96px from the title and the bullets. */
+  /* .role-meta too: left on its desktop span it made empty implicit columns,
+     and their gaps took width from the title and the bullets. */
   .role-title,
   .role-meta,
   .role-points {

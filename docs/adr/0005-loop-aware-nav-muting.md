@@ -25,6 +25,22 @@ removed — the nav is now *always* transparent, no toggle" consequence of
 > touching the mute's declutter behaviour; the two properties are siblings written
 > in the same rAF tick.
 
+> **2026-12-29 amendment — the scrim is solid, and counts pixels.** Two things in
+> the scrim above did not hold up in use. Its ground was partly transparent (0.9
+> falling to 0.72 behind the labels), so passing copy, and whole display titles,
+> ghosted through the links. And it shared the mute's driver, `position`, which
+> rests at 0 until the first morph band starts most of a viewport in: the hero
+> slid under a bar with no scrim at all. The scrim is now the page colour at full
+> strength from the top of the bar to the foot of its controls, dissolving below
+> them on an eased curve, and it is driven by its own property, `--nav-scrim` =
+> `min(1, scrollDistanceFromHome / 48px)`, where the distance is
+> `min(scrollY, wrapAt − scrollY)` — the pixel form of the same loop-aware idea, so
+> it is still 0 on both sides of the seam. `--nav-travel` is gone; `--nav-mute` is
+> unchanged. One consequence lands outside the nav: whatever is above the Home
+> clone on the wrap frame disappears with the wrap, so Contact's foot is padded
+> until its colophon has left the screen before the scrim starts to fade out.
+> Still no blur, still no frosted backdrop.
+
 ## Context
 
 The hero nav is visually heavy while reading the lower destinations, working against the

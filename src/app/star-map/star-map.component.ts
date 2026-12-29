@@ -14,7 +14,7 @@ import {
 import { ConstellationComponent } from '../constellation/constellation.component';
 import { interpolateConstellation } from '../constellation/constellation-morph';
 import { STAR_COUNT, order } from '../constellation/constellation.figures';
-import { MorphDriver } from '../constellation/morph-driver';
+import { MorphDriver, figureOpacity } from '../constellation/morph-driver';
 import { FramePulseService } from '../core/frame-pulse.service';
 import { HeroParallaxService } from '../core/hero-parallax.service';
 import { MotionSettingsService } from '../core/motion-settings.service';
@@ -81,6 +81,8 @@ const CADENCE_FRAMES = 12;
 const SLOW_FACTOR = 1.3;
 /** Narrow windows, matching the stylesheet's phone breakpoint, get the smaller field. */
 const COMPACT_MAX_WIDTH = 600;
+/** The stylesheet's phone breakpoint, below which it dims the whole stage. */
+const STAGE_DIMMED = '(max-width: 600px)';
 
 const STILL_POINTER = { x: 0, y: 0, homeWeight: 0 } as const;
 
@@ -158,6 +160,7 @@ export class StarMapComponent {
     drift: 0,
     sinceEntrance: 0,
     emphasis: this.hand.emphasis,
+    opacity: 1,
   };
 
   private initFrame = 0;
@@ -167,6 +170,8 @@ export class StarMapComponent {
   private sizedW = 0;
   private sizedH = 0;
   private sizedDpr = 0;
+  /** The stylesheet is already drawing the stage at the away-from-Home strength. */
+  private stageDimmed = false;
 
   /** Something other than the morph changed (resize, theme) and the next tick must draw. */
   private dirty = true;
@@ -372,6 +377,8 @@ export class StarMapComponent {
       figure.time = now / 1000;
       figure.drift = reduce ? 0 : 1;
       figure.sinceEntrance = sinceEntrance;
+      // Not twice: on phones the stage is dimmed as a whole, at Home too.
+      figure.opacity = this.stageDimmed ? 1 : figureOpacity(frame);
       writeFigure(this.scene, figure, this.framing, this.palette);
       this.scene.fieldOpacity = entranceFieldOpacity(sinceEntrance);
 
@@ -470,6 +477,7 @@ export class StarMapComponent {
     framing.cx = box.left + box.width / 2 - stage.left;
     framing.cy = box.top + box.height / 2 - stage.top;
     framing.boxW = box.width;
+    this.stageDimmed = window.matchMedia(STAGE_DIMMED).matches;
     if (stage.width <= 0 || stage.height <= 0) {
       return;
     }

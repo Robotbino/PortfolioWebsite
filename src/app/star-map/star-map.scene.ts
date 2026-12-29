@@ -92,6 +92,8 @@ export interface FigureFrame {
   sinceEntrance: number;
   /** How lit each star is by the hover, 0…1. */
   emphasis: ArrayLike<number>;
+  /** How strongly the whole figure is drawn, 0…1 (see figureOpacity). */
+  opacity: number;
 }
 
 /** What a fully lit star gains: size, halo strength, and ink in the lines it holds. */
@@ -113,6 +115,7 @@ const halo: Vec3 = [0, 0, 0];
 const screenX = new Float64Array(STAR_COUNT);
 const screenY = new Float64Array(STAR_COUNT);
 const near = new Float64Array(STAR_COUNT);
+const strength = new Float64Array(STAR_COUNT);
 
 /**
  * Project the figure into `scene.stars` and `scene.links`, using the scene's
@@ -142,9 +145,12 @@ export function writeFigure(
       clamp01((frame.sinceEntrance - i * ENTRANCE.starStaggerMs) / ENTRANCE.starFadeMs),
     );
     near[i] = nearness(star.depth);
-    // Stars behind their figure's plane dim a little, to 0.8 at the deepest.
-    const alpha = fade * (0.8 + 0.2 * near[i]);
     const lit = frame.emphasis[i];
+    // A star the visitor rests on comes back to full strength, or lighting it
+    // would leave it fainter than an unlit star at Home.
+    strength[i] = frame.opacity + (1 - frame.opacity) * lit;
+    // Stars behind their figure's plane dim a little, to 0.8 at the deepest.
+    const alpha = fade * (0.8 + 0.2 * near[i]) * strength[i];
     const core = star.r * s * settle * sizeFactor(world[2], projected.w) * (1 + LIT.size * lit);
     haloColour(palette, star.temperature, halo);
 
@@ -194,8 +200,8 @@ function writeLinks(
         (sinceEntrance - ENTRANCE.linkDelayMs - k * ENTRANCE.linkStaggerMs) / ENTRANCE.linkDrawMs,
       ),
     );
-    const alphaA = Math.min(1, opacity * depthFade(near[a]) * (1 + LIT.line * emphasis[a]));
-    const alphaB = Math.min(1, opacity * depthFade(near[b]) * (1 + LIT.line * emphasis[b]));
+    const alphaA = Math.min(1, opacity * lineStrength(a) * (1 + LIT.line * emphasis[a]));
+    const alphaB = Math.min(1, opacity * lineStrength(b) * (1 + LIT.line * emphasis[b]));
     out[o] = screenX[a];
     out[o + 1] = screenY[a];
     out[o + 2] = screenX[a] + (screenX[b] - screenX[a]) * drawn;
@@ -257,9 +263,12 @@ export function labelSide(
   return best;
 }
 
-/** Links into the back of a figure fade to 0.6, a touch more than its stars. */
-function depthFade(near01: number): number {
-  return 0.6 + 0.4 * near01;
+/**
+ * A line's ink at the end it shares with star `i`: that star's strength, and
+ * a fade to 0.6 into the back of the figure, a touch more than its stars get.
+ */
+function lineStrength(i: number): number {
+  return strength[i] * (0.6 + 0.4 * near[i]);
 }
 
 /** The palette halo, leaned toward the star's blackbody colour by `palette.tint`. */

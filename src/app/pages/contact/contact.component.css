@@ -13,6 +13,16 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
+  /* Contact is the last thing before the seam, and the wrap fires with the
+     Home clone resting one nav-height down the screen. Whatever is still
+     above it at that moment vanishes on the wrap frame, so the foot is deep
+     enough for the colophon to have left the screen first: the bar's height,
+     plus the distance over which the nav's scrim fades back out
+     (SiteNavComponent.SCRIM_RANGE, 48px). */
+  padding-bottom: max(
+    var(--section-spacing),
+    calc(var(--nav-height) + env(safe-area-inset-top, 0px) + var(--space-2xl))
+  );
 }
 
 /* Poster header — the shared kicker/title motion lives in styles.css

@@ -1,4 +1,4 @@
-import { MorphDriver } from './morph-driver';
+import { MorphDriver, OPACITY_AWAY_FROM_HOME, figureOpacity } from './morph-driver';
 
 describe('MorphDriver', () => {
   let driver: MorphDriver;
@@ -118,5 +118,37 @@ describe('MorphDriver', () => {
       const frame = driver.advance(2, 4, false);
       expect(frame.eased).toBe(0);
     });
+  });
+});
+
+describe('figureOpacity', () => {
+  const away = OPACITY_AWAY_FROM_HOME;
+
+  it('is full at Home', () => {
+    expect(figureOpacity({ fromIndex: 0, toIndex: 1, eased: 0 })).toBe(1);
+  });
+
+  it('is quieter at every other destination, and between two of them', () => {
+    expect(figureOpacity({ fromIndex: 1, toIndex: 2, eased: 0 })).toBe(away);
+    expect(figureOpacity({ fromIndex: 2, toIndex: 3, eased: 0.6 })).toBe(away);
+  });
+
+  it('dims with the morph on the way out of Home', () => {
+    expect(figureOpacity({ fromIndex: 0, toIndex: 1, eased: 0.5 })).toBeCloseTo((1 + away) / 2, 6);
+    expect(figureOpacity({ fromIndex: 0, toIndex: 1, eased: 1 })).toBeCloseTo(away, 6);
+  });
+
+  it('brightens again as the loop comes back round to Home', () => {
+    expect(figureOpacity({ fromIndex: 4, toIndex: 0, eased: 0 })).toBe(away);
+    expect(figureOpacity({ fromIndex: 4, toIndex: 0, eased: 0.5 })).toBeCloseTo((1 + away) / 2, 6);
+    expect(figureOpacity({ fromIndex: 4, toIndex: 0, eased: 1 })).toBe(1);
+  });
+
+  it('follows the snapped figure under reduced motion', () => {
+    const driver = new MorphDriver();
+    expect(figureOpacity(driver.advance(0, 5, true))).toBe(1);
+    expect(figureOpacity(driver.advance(3, 5, true))).toBe(away);
+    // Past the last destination's midpoint the snapped figure is Home's again.
+    expect(figureOpacity(driver.advance(4.6, 5, true))).toBe(1);
   });
 });

@@ -9,6 +9,7 @@ import { MotionSettingsService } from '../core/motion-settings.service';
 import { NavTransitionService } from '../core/nav-transition.service';
 import { ThemeService } from '../core/theme.service';
 import { starMapPalette } from '../core/star-map-palette';
+import { OPACITY_AWAY_FROM_HOME } from '../constellation/morph-driver';
 import { ScrollLoopService } from '../scroll-loop.service';
 
 /** Stands in for the OGL renderer: a headless test browser has no WebGL. */
@@ -260,6 +261,50 @@ describe('StarMapComponent', () => {
       for (let i = 0; i < 8; i++) {
         expect(drawn[0].stars[i * 9 + 4]).toBeGreaterThanOrEqual(0.8);
       }
+    });
+  });
+
+  describe('behind the copy of the other destinations', () => {
+    // Reduced motion snaps to each figure, so one tick draws it at rest.
+    beforeEach(() => reducedMotion.set(true));
+
+    /** Every star's core alpha in the frame drawn at `at`. */
+    function coreAlphasAt(at: number): number[] {
+      position = at;
+      build();
+      starTick = ticks[0];
+      let drawn!: StarMapScene;
+      renderer.draw.and.callFake((scene: StarMapScene) => (drawn = scene));
+      runTicks(1);
+      return Array.from({ length: 8 }, (_, i) => drawn.stars[i * 9 + 4]);
+    }
+
+    it('draws the figure at full strength at Home', () => {
+      coreAlphasAt(0).forEach((alpha) => expect(alpha).toBeGreaterThanOrEqual(0.8));
+    });
+
+    it('draws it fainter everywhere else', () => {
+      // The scene holds 32-bit floats.
+      const most = Math.fround(OPACITY_AWAY_FROM_HOME);
+      coreAlphasAt(2).forEach((alpha) => {
+        expect(alpha).toBeGreaterThan(0);
+        expect(alpha).toBeLessThanOrEqual(most);
+      });
+    });
+
+    it('does not dim it twice where the stylesheet already dims the whole stage', () => {
+      spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
+      coreAlphasAt(2).forEach((alpha) => expect(alpha).toBeGreaterThanOrEqual(0.8));
+    });
+
+    it('dims the SVG fallback the same way', () => {
+      position = 2;
+      const fixture = build(() => null);
+      const svg = host(fixture).querySelector<HTMLElement>('app-constellation')!;
+
+      expect(svg.style.getPropertyValue('--figure-opacity')).toBe(
+        OPACITY_AWAY_FROM_HOME.toFixed(3),
+      );
     });
   });
 

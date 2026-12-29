@@ -78,7 +78,9 @@ cross-fade through the dim point of each transition. Authored in the `Star`/`Lin
 `constellation.figures.ts`, with each star's real distance and spectral class: drawn in WebGL, every
 star sits on its sight line at a depth taken from its real distance (log-scaled and clamped), so the figure is exact from the resting
 camera and comes apart in depth when the camera moves. A visitor can drag it to turn it, and rest on a star to
-read its name and distance. The SVG drawing is the fallback.
+read its name and distance. It is drawn at full strength at Home and at 0.55 at every other
+_Destination_, where it sits behind copy; a star the visitor rests on returns to full strength
+([ADR-0019](adr/0019-figure-quieter-away-from-home.md)). The SVG drawing is the fallback.
 (Bespoke, meaning-evoking figures were the original plan; ADR-0003 replaced them with real ones —
 see [ADR-0003](adr/0003-looping-scroll-real-constellations.md) and
 [ADR-0014](adr/0014-star-map-in-webgl-and-one-camera.md).)
@@ -133,10 +135,11 @@ While scrolled away from Home, the Work/About/Certifications/Contact links fade 
 focusable) and the Home (house) icon shrinks and mutes; full nav appears only at the Home
 _Destination_. Driven by loop-aware distance-from-Home (not raw `scrollY`), so it is symmetric
 around the _Seam_ and never pops there. Reveals to full on hover / focus; off under reduced
-motion. A sibling **legibility scrim** — a `--scrim-rgb` gradient behind the bar, driven by the
-same loop-aware distance but written on _every_ device and never zeroed by hover — keeps body
-copy readable behind the transparent nav where the fade can't (touch, reduced motion, hover).
-No blur, still no frosted backdrop. See [ADR-0005](adr/0005-loop-aware-nav-muting.md).
+motion. A sibling **legibility scrim** — the page colour (`--scrim-rgb`) behind the bar, solid to
+the foot of the controls and dissolving below them — comes up within the first few pixels of
+scroll from Home, on _every_ device and whatever the pointer is doing, so passing copy fades out
+before it reaches the links. It counts pixels from Home the short way round the loop, so it too
+is clear on both sides of the _Seam_. No blur, still no frosted backdrop. See [ADR-0005](adr/0005-loop-aware-nav-muting.md).
 
 **Icon at viewport centre**:
 The instant an About ledger's **numeral** crosses the vertical middle of the viewport — an

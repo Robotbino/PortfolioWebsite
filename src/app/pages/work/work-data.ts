@@ -14,9 +14,9 @@ export interface ProjectImage {
   /**
    * Intrinsic pixel size, rendered as the <img> width/height attributes so the
    * browser knows the ratio before the lazy image decodes. Where the dark and
-   * light variants differ by a few pixels (the portfolio screenshots) the dark
-   * one's size is used — the cards are `object-fit: cover` inside a grid-fixed
-   * box, so a sub-2% ratio difference is not observable.
+   * light variants differ by a few pixels the dark one's size is used — the
+   * cards are `object-fit: cover` inside a grid-fixed box, so a sub-2% ratio
+   * difference is not observable.
    */
   readonly width: number;
   readonly height: number;
@@ -309,15 +309,20 @@ export const PROJECTS: readonly Project[] = [
     href: 'https://github.com/Robotbino/PorfolioWebsite',
     screenshots: [
       {
-        dark: '/assets/portfolio_dark_mode.webp',
-        light: '/assets/portfolio_light_mode.webp',
-        width: 1726,
-        height: 873,
+        // The whole home page in a window about as tall as the card's image
+        // box, so nothing is cut mid-word. Anchored right: the left edge is the
+        // side the card fades out, and the side that gives when the box narrows.
+        dark: '/assets/portfolio-home-dark.webp',
+        light: '/assets/portfolio-home-light.webp',
+        width: 2000,
+        height: 2300,
         copies: SCREENSHOT_COPIES,
         alt: {
-          dark: 'Portfolio website in dark mode',
-          light: 'Portfolio website in light mode',
+          dark: 'This site’s home page in dark mode: the name Bino Hlongwana beside the Big Dipper, with the navigation above and a Download CV button below',
+          light:
+            'This site’s home page in light mode: the name Bino Hlongwana beside the Big Dipper, with the navigation above and a Download CV button below',
         },
+        position: '100% 50%',
       },
     ],
   },

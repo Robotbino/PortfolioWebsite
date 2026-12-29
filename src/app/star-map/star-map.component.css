@@ -111,7 +111,9 @@
   }
 
   /* The SVG dims its cluster to .55 on phones; dimming the whole canvas
-     takes the field down with the figure. */
+     takes the field down with the figure. StarMapComponent reads this
+     breakpoint (STAGE_DIMMED), so the figure is not dimmed a second time
+     away from Home. */
   .stage {
     opacity: 0.55;
   }

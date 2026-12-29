@@ -1,5 +1,10 @@
 import { computed, Injectable, signal } from '@angular/core';
-import { activeIndexFor, positionFor, wrapOffset as computeWrapOffset } from './scroll-loop.math';
+import {
+  activeIndexFor,
+  positionFor,
+  scrollDistanceFromHome,
+  wrapOffset as computeWrapOffset,
+} from './scroll-loop.math';
 import { DESTINATIONS } from './destinations';
 
 /**
@@ -41,6 +46,13 @@ export class ScrollLoopService {
   /** Real destinations = measured sections − the Home clone. */
   cycleLength = 0;
 
+  /**
+   * Pixels scrolled from Home, the short way round the loop: 0 at Home's top
+   * and at the seam. A plain field, not a signal: it changes on every scroll
+   * event and is only read from the out-of-zone rAF loops.
+   */
+  scrollFromHome = 0;
+
   private anchors: readonly number[] = [];
   // Scroll offset of the Home-clone's top = one full cycle; reaching it wraps.
   private wrapAt = 0;
@@ -54,6 +66,7 @@ export class ScrollLoopService {
 
   update(scrollY: number, viewportHeight: number): void {
     this._position.set(positionFor(scrollY, this.anchors, viewportHeight));
+    this.scrollFromHome = scrollDistanceFromHome(scrollY, this.wrapAt);
   }
 
   /** Offset to `scrollTo` for the seam wrap, or null when no wrap is due. */

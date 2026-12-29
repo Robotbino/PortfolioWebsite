@@ -26,8 +26,11 @@ import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle.com
  * Drives the theme toggle and scrolls the page to a destination section (the
  * conventional, always-operable wayfinding baseline alongside the star-map).
  *
- * Two things ride the shared rAF tick, both writing straight to the DOM so the
+ * Three things ride the shared rAF tick, all writing straight to the DOM so the
  * hot path never schedules change detection:
+ * - Legibility scrim: once the page has scrolled a few pixels from Home the
+ *   page colour comes up behind the bar (`--nav-scrim`, 0..1), so passing copy
+ *   dissolves before it reaches the links. Runs on every device.
  * - Travel fade: while moving away from Home the nav mutes via a single
  *   `--nav-mute` (0..1) custom property the CSS interpolates off. Loop-aware
  *   (distance-from-Home, not raw scrollY) so the nav is back to full before the
@@ -63,6 +66,12 @@ export class SiteNavComponent implements AfterViewInit, OnDestroy {
   // Travel fraction (in destination units) over which the nav fully fades.
   private static readonly FADE_RANGE = 0.5;
 
+  // Pixels of scroll from Home over which the scrim behind the bar comes up.
+  // Short, so it is whole before the hero's first line reaches the links.
+  // Contact's foot is padded by the same distance (contact.component.css), so
+  // nothing is left under the bar while the scrim fades back out at the seam.
+  private static readonly SCRIM_RANGE = 48;
+
   // The real destinations, from the one registry. Both nav lists render these;
   // the `#projects` sub-anchor and the desktop logo-as-Home stay hand-written
   // exceptions in the template (they aren't destinations). See destinations.ts.
@@ -78,6 +87,7 @@ export class SiteNavComponent implements AfterViewInit, OnDestroy {
 
   private unsub: (() => void) | null = null;
   private lastDistance = -1;
+  private lastScrim = -1;
   // The travel-fade only runs where its escape hatch exists. ADR-0005 makes
   // operability a condition of the mute: "the nav un-mutes on :hover or
   // :focus-within, so a keyboard / screen-reader user instantly gets the full,
@@ -117,7 +127,8 @@ export class SiteNavComponent implements AfterViewInit, OnDestroy {
       this.updateActiveLink();
       // Legibility, not motion: the scrim behind the bar runs on every device,
       // including touch and reduced-motion, where the travel FADE is suppressed.
-      this.updateNavDistance();
+      this.updateScrim();
+      this.updateTravelFade();
     });
   }
 
@@ -258,18 +269,34 @@ export class SiteNavComponent implements AfterViewInit, OnDestroy {
   }
 
   /**
-   * Writes both loop-aware custom properties from one distance-from-Home.
+   * `--nav-scrim` (0..1) brings the page colour up behind the bar. Written on
+   * every device: it keeps passing copy from colliding with the links, which
+   * is legibility, not motion.
    *
-   * `--nav-travel` drives the legibility scrim behind the bar and is ALWAYS
-   * written: it keeps body copy readable behind the persistent nav on every
-   * device. `--nav-mute` drives the travel FADE and is written only where that
-   * fade is allowed (fine pointer, no reduced-motion preference). Both are the
-   * same number — this was two methods computing identical arithmetic into two
-   * caches, sixty times a second.
-   *
-   * Symmetric around the seam, so neither pops at the wrap.
+   * Driven by pixels scrolled from Home rather than by `position`, which rests
+   * at 0 until the first morph band starts — by then the hero has already slid
+   * under the bar. Symmetric around the seam, so it is back at 0 on the wrap
+   * frame and the Home clone stays pixel-identical to Home.
    */
-  private updateNavDistance(): void {
+  private updateScrim(): void {
+    const value = Math.min(1, this.loop.scrollFromHome / SiteNavComponent.SCRIM_RANGE);
+    // The two ends are always written exactly: skipping a sub-thousandth step
+    // there would leave the scrim resting a hair short of clear or of whole.
+    const atAnEnd = value === 0 || value === 1;
+    if (value === this.lastScrim || (!atAnEnd && Math.abs(value - this.lastScrim) <= 0.001)) {
+      return;
+    }
+    this.lastScrim = value;
+    this.el.nativeElement.style.setProperty('--nav-scrim', value.toFixed(3));
+  }
+
+  /**
+   * `--nav-mute` (0..1) drives the travel fade, from the loop's
+   * distance-from-Home so it is symmetric around the seam and never pops at
+   * the wrap. Written only where the fade is allowed (fine pointer, no
+   * reduced-motion preference).
+   */
+  private updateTravelFade(): void {
     const count = this.loop.cycleLength;
     if (count <= 0) {
       return;
@@ -285,10 +312,8 @@ export class SiteNavComponent implements AfterViewInit, OnDestroy {
     this.lastDistance = value;
 
     const style = this.el.nativeElement.style;
-    const text = value.toFixed(3);
-    style.setProperty('--nav-travel', text);
     if (this.muteAllowed) {
-      style.setProperty('--nav-mute', text);
+      style.setProperty('--nav-mute', value.toFixed(3));
     } else {
       // The gate can close mid-session (mouse unplugged, reduced-motion turned
       // on). Clear the property rather than leaving the bar stuck at the last

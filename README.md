@@ -240,6 +240,7 @@ rejected, because the trail is the point.
 | [0016](docs/adr/0016-experience-role-figure.md)             | A Hairline figure under the SITA positions                    | accepted                     |
 | [0017](docs/adr/0017-contact-listening-dish.md)             | A listening dish in the Contact corner                        | accepted                     |
 | [0018](docs/adr/0018-star-map-by-hand.md)                   | The star map answers the hand                                 | accepted                     |
+| [0019](docs/adr/0019-figure-quieter-away-from-home.md)      | The constellation is quieter away from Home                   | accepted                     |
 
 ---
 

@@ -170,12 +170,13 @@ describe('CertificationsComponent', () => {
   it('opens the spotlight at the shape of the certificate it shows', () => {
     const f = build();
     const host = f.nativeElement as HTMLElement;
+    const spotlight = host.querySelector('.certs-spotlight') as HTMLElement;
     const frame = host.querySelector('.certs-spotlight-frame') as HTMLElement;
     const cert = CERTIFICATIONS[1];
 
     host.querySelectorAll<HTMLButtonElement>('.certs-trigger')[1].click();
 
-    expect(Number(frame.style.getPropertyValue('--cert-ratio'))).toBeCloseTo(
+    expect(Number(spotlight.style.getPropertyValue('--cert-ratio'))).toBeCloseTo(
       cert.width / cert.height,
       6,
     );

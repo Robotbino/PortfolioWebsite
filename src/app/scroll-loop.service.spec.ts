@@ -49,3 +49,19 @@ describe('ScrollLoopService.activeDestination', () => {
     expect(fresh.activeDestination()).toBe('dest-home');
   });
 });
+
+describe('ScrollLoopService.scrollFromHome', () => {
+  it('follows the scroll in pixels and returns to zero at the seam', () => {
+    const loop = new ScrollLoopService();
+    loop.setAnchors([0, 1000, 2000, 3000, 4000, 5000]);
+
+    loop.update(40, 800);
+    expect(loop.scrollFromHome).toBe(40);
+
+    loop.update(4960, 800);
+    expect(loop.scrollFromHome).toBe(40);
+
+    loop.update(5000, 800);
+    expect(loop.scrollFromHome).toBe(0);
+  });
+});
